@@ -16,7 +16,7 @@ export const FAQ: React.FC = () => {
     },
     {
       question: "Are the boarding houses safe and secure for students?",
-      answer: "Yes! Verified listings feature security measures such as secure perimeter gates, well-lit hallways, and optional CCTV monitoring. All properties are situated within safe, student-friendly Bulan barangays: Zone VIII Poblacion (Barangay 8 - Loyo), Santa Remedios, Obrero, ManagaNaga, and Libertad."
+      answer: "Yes! Verified listings feature security measures such as secure perimeter gates, well-lit hallways, and optional CCTV monitoring. All properties are situated within safe, student-friendly Bulan barangays: Zone VIII Poblacion (Barangay 8 - Loyo), Barangay Obrero, Barangay Managa-naga, Santa Remedios, and Libertad."
     },
     {
       question: "How close are the boarding houses to the SSU Bulan Campus gate?",

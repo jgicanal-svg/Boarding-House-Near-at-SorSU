@@ -23,6 +23,7 @@ import { VerifierLogin } from './pages/VerifierLogin';
 import { VerifierDashboard } from './pages/VerifierDashboard';
 import { ListingVerification } from './pages/ListingVerification';
 import { Messages } from './pages/Messages';
+import { ResetPassword } from './pages/ResetPassword';
 
 function AppContent() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -64,6 +65,7 @@ function AppContent() {
           <Route path="/student/login" element={<StudentLogin />} />
           <Route path="/owner/login" element={<OwnerLogin />} />
           <Route path="/verifier/login" element={<VerifierLogin />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/messages" element={<Messages />} />
           
           {/* Protected Verifier Routes */}

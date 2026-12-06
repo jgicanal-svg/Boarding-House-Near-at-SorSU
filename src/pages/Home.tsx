@@ -6,6 +6,7 @@ import { Listing } from '../types';
 import { fetchListings } from '../services/api';
 import { ListingCard } from '../components/ListingCard';
 import { FAQ } from '../components/FAQ';
+import { WeatherWidget } from '../components/WeatherWidget';
 
 export const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,19 +30,18 @@ export const Home: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 flex flex-col overflow-hidden transition-colors">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col overflow-hidden transition-colors">
       
       {/* Hero Section */}
       <section className="relative bg-[#4d0000] dark:bg-[#330000] text-white overflow-hidden py-24 lg:py-32 border-b-4 border-amber-400">
-        <div className="absolute inset-0 opacity-20">
+        <div className="absolute inset-0 opacity-45">
           <img
-            src="/src/assets/images/bulan_boarding_hero_1793166105471.jpg"
-            alt="Bulan Campus Housing"
-            className="w-full h-full object-cover scale-105 animate-pulse duration-[10000ms]"
-            referrerPolicy="no-referrer"
+            src="/assets/aistudio/image_bea2f188.png"
+            alt="Sorsogon State University – Bulan Campus Main Gate"
+            className="w-full h-full object-cover object-[center_40%]"
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-[#330000] via-[#4d0000]/95 to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#330000]/95 via-[#4d0000]/70 to-[#330000]/25"></div>
 
         {/* Decorative Floating Glow Elements */}
         <div className="absolute top-12 right-12 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none animate-pulse"></div>
@@ -58,9 +58,13 @@ export const Home: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold shadow-lg backdrop-blur-md"
+              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold shadow-lg backdrop-blur-md"
             >
-              <ShieldCheck className="w-4 h-4 text-amber-400" />
+              <img
+                src="/assets/aistudio/image_681a705d.png"
+                alt="Sorsogon State University Seal"
+                className="w-5 h-5 rounded-full object-contain bg-white p-0.5 shrink-0"
+              />
               Sorsogon State University – Bulan Campus Verified Housing
             </motion.div>
 
@@ -78,9 +82,9 @@ export const Home: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
               onSubmit={handleSearch} 
-              className="bg-white dark:bg-zinc-800 p-2.5 rounded-2xl shadow-2xl flex flex-col md:flex-row gap-2.5 max-w-2xl border border-amber-400/40"
+              className="bg-white dark:bg-zinc-900 p-2.5 rounded-2xl shadow-2xl flex flex-col md:flex-row gap-2.5 max-w-2xl border border-amber-400/40"
             >
-              <div className="flex-1 flex items-center gap-2 px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 rounded-xl border border-zinc-200/60 dark:border-zinc-700 focus-within:border-[#800000] transition-colors">
+              <div className="flex-1 flex items-center gap-2 px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-800 rounded-xl border border-zinc-200/60 dark:border-zinc-700 focus-within:border-[#800000] transition-colors">
                 <Search className="w-5 h-5 text-zinc-400 shrink-0" />
                 <input
                   type="text"
@@ -95,13 +99,13 @@ export const Home: React.FC = () => {
                 <select
                   value={selectedZone}
                   onChange={(e) => setSelectedZone(e.target.value)}
-                  className="w-full h-full px-3.5 py-3 bg-zinc-50 dark:bg-zinc-900 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-200 focus:outline-none border border-zinc-200/60 dark:border-zinc-700"
+                  className="w-full h-full px-3.5 py-3 bg-zinc-50 dark:bg-zinc-800 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-200 focus:outline-none border border-zinc-200/60 dark:border-zinc-700"
                 >
                   <option value="">All Areas (Bulan, Sorsogon)</option>
-                  <option value="Zone VIII Poblacion">Zone VIII Poblacion (Barangay 8 - Loyo)</option>
+                  <option value="Obrero">Barangay Obrero</option>
+                  <option value="Managa-naga">Barangay Managa-naga</option>
+                  <option value="Zone 8">Zone VIII Poblacion (Barangay 8 - Loyo)</option>
                   <option value="Santa Remedios">Santa Remedios</option>
-                  <option value="Obrero">Obrero</option>
-                  <option value="ManagaNaga">ManagaNaga</option>
                   <option value="Libertad">Libertad</option>
                 </select>
               </div>
@@ -249,6 +253,11 @@ export const Home: React.FC = () => {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Realtime Weather Widget Section on Home Page */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 w-full">
+        <WeatherWidget />
       </section>
 
       {/* Student FAQ Component with Accordion Functionality */}

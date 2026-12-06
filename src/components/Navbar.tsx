@@ -1,17 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ShieldCheck, UserCheck, LogOut, PlusCircle, User, Heart, MessageSquare, Sun, Moon } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { UserCheck, LogOut, PlusCircle, User, Heart, MessageSquare, Sun, Moon } from 'lucide-react';
+
+import { useAuth } from '../hooks/useAuth';
 
 export const Navbar: React.FC = () => {
-  const navigate = useNavigate();
   const location = useLocation();
-  const verifierToken = localStorage.getItem('ssu_verifier_token');
-  const ownerToken = localStorage.getItem('ssu_owner_token');
-  const studentToken = localStorage.getItem('ssu_student_token');
-  const userRole = localStorage.getItem('ssu_user_role') || (verifierToken ? 'VERIFIER' : ownerToken ? 'OWNER' : studentToken ? 'STUDENT' : '');
-  const isLoggedIn = Boolean(verifierToken || ownerToken || studentToken);
-  const isOwner = userRole === 'OWNER' || Boolean(ownerToken);
-  const userName = localStorage.getItem('ssu_user_name') || localStorage.getItem('ssu_student_name') || localStorage.getItem('ssu_owner_name') || 'User';
+  const navigate = useNavigate();
+  const { user, role, token, logout, refreshSession } = useAuth();
+
+  useEffect(() => {
+    refreshSession();
+  }, [location.pathname, refreshSession]);
+
+  const storedVerifierToken = localStorage.getItem('ssu_verifier_token');
+  const storedOwnerToken = localStorage.getItem('ssu_owner_token');
+  const storedStudentToken = localStorage.getItem('ssu_student_token');
+  const storedRole = localStorage.getItem('ssu_user_role');
+
+  const activeToken = token || storedVerifierToken || storedOwnerToken || storedStudentToken;
+  const activeRole = role || storedRole || (storedVerifierToken ? 'VERIFIER' : storedOwnerToken ? 'OWNER' : storedStudentToken ? 'STUDENT' : '');
+
+  const isLoggedIn = Boolean(activeToken || activeRole);
+  const isOwner = activeRole === 'OWNER';
+  const verifierToken = activeRole === 'VERIFIER' ? (activeToken || 'verifier-session') : null;
+  const userName = user?.name || localStorage.getItem('ssu_user_name') || 'User';
+  const userRole = activeRole;
 
   const [isDark, setIsDark] = useState(() => localStorage.getItem('ssu_theme') === 'dark');
 
@@ -25,17 +39,16 @@ export const Navbar: React.FC = () => {
     }
   }, [isDark]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('ssu_verifier_token');
-    localStorage.removeItem('ssu_verifier_name');
-    localStorage.removeItem('ssu_owner_token');
-    localStorage.removeItem('ssu_student_token');
-    localStorage.removeItem('ssu_user_name');
-    localStorage.removeItem('ssu_user_role');
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
   const isActive = (path: string) => location.pathname === path;
+  const hasPortalLogoutButton =
+    location.pathname === '/listings' ||
+    location.pathname === '/submit' ||
+    location.pathname === '/verifier/dashboard';
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 shadow-sm transition-colors">
@@ -44,9 +57,11 @@ export const Navbar: React.FC = () => {
           
           {/* Zone 1: Brand wordmark */}
           <Link to="/" className="flex items-center gap-3 group whitespace-nowrap shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-[#800000] flex items-center justify-center text-amber-300 shadow-md shadow-[#800000]/20 group-hover:bg-[#660000] transition-colors border border-amber-400/30">
-              <ShieldCheck className="w-6 h-6 text-amber-300" />
-            </div>
+            <img
+              src="/assets/aistudio/image_681a705d.png"
+              alt="Sorsogon State University Logo"
+              className="w-11 h-11 rounded-full object-contain bg-white p-0.5 shadow-md border border-amber-400/50 group-hover:scale-105 transition-transform shrink-0"
+            />
             <div>
               <span className="text-base font-extrabold text-[#800000] dark:text-amber-400 tracking-tight block">SSU Bulan Housing</span>
               <span className="text-[11px] text-amber-700 dark:text-amber-500 font-semibold block tracking-wider uppercase">
@@ -137,13 +152,16 @@ export const Navbar: React.FC = () => {
                     Dashboard
                   </Link>
                 )}
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-rose-700 transition-colors cursor-pointer"
-                  title="Sign Out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
+                {!hasPortalLogoutButton && (
+                  <button
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-zinc-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200 dark:border-zinc-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                    title="Log Out"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Log Out
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flex items-center gap-2">

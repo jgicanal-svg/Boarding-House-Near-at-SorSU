@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { User, ShieldCheck, CheckCircle2, Camera, ArrowLeft, Upload, Sparkles } from 'lucide-react';
+import { User, ShieldCheck, CheckCircle2, Camera, ArrowLeft, Upload, Sparkles, KeyRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { useAuditLogger } from '../hooks/useAuditLogger';
+import { AuditLogActorRole } from '../types';
 
 export const Profile: React.FC = () => {
+  const { logAction } = useAuditLogger();
   const [name, setName] = useState('Student Seeker');
   const [email, setEmail] = useState('student@sorsu.edu.ph');
   const [contact, setContact] = useState('09123456789');
@@ -47,7 +50,7 @@ export const Profile: React.FC = () => {
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     localStorage.setItem('ssu_user_name', name);
     localStorage.setItem('ssu_user_email', email);
@@ -58,6 +61,16 @@ export const Profile: React.FC = () => {
     } else if (role === 'OWNER') {
       localStorage.setItem('ssu_owner_name', name);
     }
+    window.dispatchEvent(new Event('ssu-auth-change'));
+    const normalizedRole: AuditLogActorRole =
+      role === 'OWNER' || role === 'VERIFIER' || role === 'STUDENT' ? role : 'STUDENT';
+    await logAction({
+      action: 'PROFILE_UPDATED',
+      entityType: 'profile',
+      entityId: email,
+      details: { updated_name: name, contact_updated: Boolean(contact), avatar_updated: Boolean(avatarUrl) },
+      actorOverride: { email, name, role: normalizedRole }
+    });
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
@@ -205,12 +218,21 @@ export const Profile: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="w-full py-3.5 bg-[#800000] hover:bg-[#660000] text-amber-300 font-bold text-xs rounded-xl shadow-md transition-all border border-amber-400/40 active:scale-95"
-            >
-              Save Profile Changes
-            </button>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="submit"
+                className="flex-1 py-3.5 bg-[#800000] hover:bg-[#660000] text-amber-300 font-bold text-xs rounded-xl shadow-md transition-all border border-amber-400/40 active:scale-95 cursor-pointer"
+              >
+                Save Profile Changes
+              </button>
+              <Link
+                to={`/reset-password?email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}`}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs rounded-xl border border-zinc-200 transition-colors"
+              >
+                <KeyRound className="w-4 h-4 text-[#800000]" />
+                <span>Reset Password</span>
+              </Link>
+            </div>
 
           </form>
 

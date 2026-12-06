@@ -5,22 +5,25 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Listing } from '../types';
 import { useNavigate } from 'react-router-dom';
-import { Navigation, Layers } from 'lucide-react';
+import { Navigation, Layers, Crosshair } from 'lucide-react';
+import { SSU_BULAN_CAMPUS, ensureInlandBulanCoordinate } from '../utils/bulanLocations';
 
 interface AllListingsMapProps {
   listings: Listing[];
+  selectedListingId?: string;
 }
 
-export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings }) => {
+export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings, selectedListingId }) => {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
-  const [mapLayer, setMapLayer] = useState<'standard' | 'grayscale' | 'satellite'>('standard');
+  const markersRef = useRef<{ [id: string]: L.Marker }>({});
+  const [mapLayer, setMapLayer] = useState<'standard' | 'satellite'>('standard');
   const navigate = useNavigate();
 
-  // SSU Bulan Campus coordinates
-  const ssuLat = 12.6712;
-  const ssuLng = 123.8721;
+  // Verified SSU Bulan Campus coordinates
+  const ssuLat = SSU_BULAN_CAMPUS.lat;
+  const ssuLng = SSU_BULAN_CAMPUS.lng;
 
   useEffect(() => {
     if (!mapRef.current) return;
@@ -33,14 +36,20 @@ export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings }) => {
         keyboard: true
       });
 
-      const tileUrls = {
-        standard: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        grayscale: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', // CartoDB Positron for clean grayscale map style
-        satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+      const tileUrls: Record<'standard' | 'satellite', { url: string; attribution: string }> = {
+        standard: {
+          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap contributors'
+        },
+        satellite: {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          attribution: 'Tiles &copy; Esri'
+        }
       };
 
-      const layer = L.tileLayer(tileUrls[mapLayer], {
-        attribution: '&copy; OpenStreetMap contributors & CARTO Positron'
+      const selectedTile = tileUrls[mapLayer];
+      const layer = L.tileLayer(selectedTile.url, {
+        attribution: selectedTile.attribution
       }).addTo(map);
 
       tileLayerRef.current = layer;
@@ -73,44 +82,85 @@ export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings }) => {
         iconAnchor: [16, 16]
       });
 
+      const boundsPoints: L.LatLngExpression[] = [[ssuLat, ssuLng]];
+
       listings.forEach(listing => {
-        if (listing.latitude && listing.longitude) {
-          const popupContent = document.createElement('div');
-          popupContent.className = 'space-y-2 p-1 max-w-xs';
-          popupContent.innerHTML = `
-            <div>
-              <strong style="color: #800000; font-size: 13px;">${listing.name}</strong>
-              <p style="font-size: 11px; color: #52525b; margin-top: 2px;">${listing.address}</p>
-              <div style="font-size: 12px; font-weight: bold; color: #18181b; margin-top: 4px;">₱${listing.monthly_price.toLocaleString()} / month</div>
-            </div>
-            <button id="view-btn-${listing.id}" style="width: 100%; background: #800000; color: #fde047; border: none; padding: 6px 10px; border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; margin-top: 4px;">
-              View Boarding House Details
-            </button>
-          `;
+        const safeCoords = ensureInlandBulanCoordinate(listing.latitude, listing.longitude, listing.address, listing.id);
+        boundsPoints.push([safeCoords.lat, safeCoords.lng]);
+        const passedChecklist =
+          (listing.status === 'VERIFIED' || listing.status === 'RESERVED' || listing.status === 'TAKEN') &&
+          (!listing.verification_checklist ||
+            (listing.verification_checklist.price_checked &&
+              listing.verification_checklist.photos_checked &&
+              listing.verification_checklist.availability_checked));
+        const popupContent = document.createElement('div');
+        popupContent.className = 'space-y-2 p-1 max-w-xs';
 
-          const marker = L.marker([listing.latitude, listing.longitude], { icon: bhIcon });
-          marker.bindPopup(popupContent);
-
-          marker.on('popupopen', () => {
-            const btn = document.getElementById(`view-btn-${listing.id}`);
-            if (btn) {
-              btn.onclick = () => navigate(`/listings/${listing.id}`);
-            }
-          });
-
-          markerClusterGroup.addLayer(marker);
-
-          // Draw dashed line to SSU
-          L.polyline([[ssuLat, ssuLng], [listing.latitude, listing.longitude]], {
-            color: '#800000',
-            weight: 2,
-            dashArray: '4, 4',
-            opacity: 0.4
-          }).addTo(map);
+        const headerDiv = document.createElement('div');
+        if (passedChecklist) {
+          const badge = document.createElement('span');
+          badge.style.cssText = 'display: inline-flex; align-items: center; gap: 4px; background: #800000; color: #fde047; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 5px; margin-bottom: 4px; border: 1px solid rgba(251,191,36,0.6);';
+          badge.textContent = '✓ Verified by SSU';
+          headerDiv.appendChild(badge);
+          headerDiv.appendChild(document.createElement('br'));
         }
+
+        const titleEl = document.createElement('strong');
+        titleEl.style.cssText = 'color: #800000; font-size: 13px;';
+        titleEl.textContent = listing.name;
+        headerDiv.appendChild(titleEl);
+
+        const addrEl = document.createElement('p');
+        addrEl.style.cssText = 'font-size: 11px; color: #52525b; margin-top: 2px;';
+        addrEl.textContent = listing.address;
+        headerDiv.appendChild(addrEl);
+
+        if (listing.owner?.contact_information) {
+          const contactEl = document.createElement('p');
+          contactEl.style.cssText = 'font-size: 11px; color: #3f3f46; font-weight: 600; margin-top: 2px;';
+          contactEl.textContent = `Contact: ${listing.owner.contact_information}`;
+          headerDiv.appendChild(contactEl);
+        }
+
+        const priceEl = document.createElement('div');
+        priceEl.style.cssText = 'font-size: 12px; font-weight: bold; color: #18181b; margin-top: 4px;';
+        priceEl.textContent = `₱${listing.monthly_price.toLocaleString()} / month`;
+        headerDiv.appendChild(priceEl);
+
+        const viewBtn = document.createElement('button');
+        viewBtn.id = `view-btn-${listing.id}`;
+        viewBtn.style.cssText = 'width: 100%; background: #800000; color: #fde047; border: none; padding: 6px 10px; border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; margin-top: 4px;';
+        viewBtn.textContent = 'View Boarding House Details';
+
+        popupContent.appendChild(headerDiv);
+        popupContent.appendChild(viewBtn);
+
+        const marker = L.marker([safeCoords.lat, safeCoords.lng], { icon: bhIcon });
+        marker.bindPopup(popupContent);
+        markersRef.current[listing.id] = marker;
+
+        marker.on('popupopen', () => {
+          const btn = document.getElementById(`view-btn-${listing.id}`);
+          if (btn) {
+            btn.onclick = () => navigate(`/listings/${listing.id}`);
+          }
+        });
+
+        markerClusterGroup.addLayer(marker);
+
+        // Draw dashed line to SSU
+        L.polyline([[ssuLat, ssuLng], [safeCoords.lat, safeCoords.lng]], {
+          color: '#800000',
+          weight: 2,
+          dashArray: '4, 4',
+          opacity: 0.4
+        }).addTo(map);
       });
 
       map.addLayer(markerClusterGroup);
+      if (boundsPoints.length > 1) {
+        map.fitBounds(L.latLngBounds(boundsPoints), { padding: [55, 55], maxZoom: 16 });
+      }
       mapInstanceRef.current = map;
     }
 
@@ -122,27 +172,58 @@ export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings }) => {
     };
   }, [listings, navigate]);
 
-  // Handle Map Layer Switcher using CartoDB Positron for Grayscale
+  // Smooth flyTo animation when selectedListingId changes
+  useEffect(() => {
+    if (!mapInstanceRef.current || !selectedListingId) return;
+    const map = mapInstanceRef.current;
+    const targetListing = listings.find(l => l.id === selectedListingId);
+    if (targetListing) {
+      const safeCoords = ensureInlandBulanCoordinate(targetListing.latitude, targetListing.longitude, targetListing.address, targetListing.id);
+      map.flyTo([safeCoords.lat, safeCoords.lng], 17, {
+        duration: 1.5,
+        easeLinearity: 0.25
+      });
+      const marker = markersRef.current[selectedListingId];
+      if (marker) {
+        setTimeout(() => {
+          marker.openPopup();
+        }, 1500);
+      }
+    }
+  }, [selectedListingId, listings]);
+
+  // Handle Map Layer Switcher
   useEffect(() => {
     if (!mapInstanceRef.current) return;
     const map = mapInstanceRef.current;
 
-    const tileUrls = {
-      standard: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      grayscale: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    const tileUrls: Record<'standard' | 'satellite', { url: string; attribution: string }> = {
+      standard: {
+        url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attribution: '&copy; OpenStreetMap contributors'
+      },
+      satellite: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'Tiles &copy; Esri'
+      }
     };
 
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
 
-    const newLayer = L.tileLayer(tileUrls[mapLayer], {
-      attribution: '&copy; OpenStreetMap contributors & CARTO Positron'
+    const selectedTile = tileUrls[mapLayer];
+    const newLayer = L.tileLayer(selectedTile.url, {
+      attribution: selectedTile.attribution
     }).addTo(map);
 
     tileLayerRef.current = newLayer;
   }, [mapLayer]);
+
+  const handleFlyToSSU = () => {
+    if (!mapInstanceRef.current) return;
+    mapInstanceRef.current.flyTo([ssuLat, ssuLng], 16, { duration: 1.2 });
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!mapInstanceRef.current) return;
@@ -186,8 +267,20 @@ export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings }) => {
           <span>Verified Boarding Houses ({listings.length})</span>
         </div>
         <div className="text-[10px] text-zinc-500 dark:text-zinc-400 pt-1 border-t border-zinc-200 dark:border-zinc-700">
-          Tip: Use <kbd className="px-1.5 py-0.5 bg-zinc-100 dark:bg-zinc-700 border rounded font-mono">Arrow Keys</kbd> to pan & <kbd className="px-1.5 py-0.5 bg-zinc-100 dark:bg-zinc-700 border rounded font-mono">+/-</kbd> to zoom.
+          Tip: Click any marker or card to flyTo location.
         </div>
+      </div>
+
+      {/* Center to SSU Bulan Campus Button */}
+      <div className="absolute bottom-4 left-4 z-[1000]">
+        <button
+          onClick={handleFlyToSSU}
+          className="px-3.5 py-2 bg-[#800000] hover:bg-[#660000] text-amber-300 text-xs font-bold rounded-xl shadow-lg border border-amber-400/30 flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
+          title="Fly to SSU Bulan Campus Gate"
+        >
+          <Crosshair className="w-4 h-4 text-amber-300" />
+          Fly to SSU Campus
+        </button>
       </div>
 
       {/* Map Layer Switcher */}
@@ -200,12 +293,6 @@ export const AllListingsMap: React.FC<AllListingsMapProps> = ({ listings }) => {
           className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${mapLayer === 'standard' ? 'bg-[#800000] text-amber-300 shadow-xs' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'}`}
         >
           Standard
-        </button>
-        <button
-          onClick={() => setMapLayer('grayscale')}
-          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${mapLayer === 'grayscale' ? 'bg-[#800000] text-amber-300 shadow-xs' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'}`}
-        >
-          Grayscale
         </button>
         <button
           onClick={() => setMapLayer('satellite')}

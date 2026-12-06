@@ -67,3 +67,29 @@ export interface VerifierStats {
   total_inquiries: number;
 }
 
+export type AuditLogActorRole = 'STUDENT' | 'OWNER' | 'VERIFIER' | 'SYSTEM';
+
+export type AuditLogAction =
+  | 'LISTING_CREATED'
+  | 'LISTING_RESUBMITTED'
+  | 'LISTING_APPROVED'
+  | 'LISTING_REJECTED'
+  | 'LISTING_STATUS_UPDATED'
+  | 'PROFILE_UPDATED'
+  | 'PASSWORD_RESET_REQUESTED'
+  | 'PASSWORD_RESET_COMPLETED'
+  | 'REPORT_SUBMITTED'
+  | string;
+
+export interface AuditLog {
+  id: string;
+  user_id?: string;
+  actor_email: string;
+  actor_name: string;
+  actor_role: AuditLogActorRole;
+  action: AuditLogAction;
+  entity_type: string;
+  entity_id?: string;
+  details?: Record<string, unknown>;
+  created_at: string;
+}

@@ -1,10 +1,24 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShieldCheck, PlusCircle, CheckCircle2, ArrowLeft, AlertCircle } from 'lucide-react';
+import { ShieldCheck, PlusCircle, CheckCircle2, ArrowLeft, AlertCircle, LogOut } from 'lucide-react';
 import { submitListing } from '../services/api';
+import { useAuth } from '../hooks/useAuth';
+import { useAuditLogger } from '../hooks/useAuditLogger';
+import { LocationPickerMap } from '../components/LocationPickerMap';
+import { resolveBulanZoneFromAddress, ensureInlandBulanCoordinate } from '../utils/bulanLocations';
 
 export const SubmitListing: React.FC = () => {
   const navigate = useNavigate();
+  const { token, role, logout } = useAuth();
+  const { logAction } = useAuditLogger();
+  const isLoggedIn = Boolean(
+    token ||
+    role ||
+    localStorage.getItem('ssu_owner_token') ||
+    localStorage.getItem('ssu_student_token') ||
+    localStorage.getItem('ssu_verifier_token') ||
+    localStorage.getItem('ssu_user_role')
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -15,13 +29,16 @@ export const SubmitListing: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [monthlyPrice, setMonthlyPrice] = useState('');
-  const [address, setAddress] = useState('Zone VIII Poblacion (Barangay 8 - Loyo), Bulan, Sorsogon');
+  const [address, setAddress] = useState('Zone 8, Bulan, 4706 Sorsogon');
+  const [latitude, setLatitude] = useState(12.66578);
+  const [longitude, setLongitude] = useState(123.88175);
+  const [hasCustomPin, setHasCustomPin] = useState(false);
   const [selectedFacilities, setSelectedFacilities] = useState<string[]>(['Wi-Fi', 'Water Included']);
   const [photoUrl, setPhotoUrl] = useState('');
 
   const allFacilities = [
-    'Wi-Fi', 'Water Included', 'Kitchen Access', 'Study Area', 
-    'Aircon', 'Private Bathroom', 'Laundry Area', 'CCTV Security', 'Bicycle Parking'
+    'Wi-Fi', 'Water Included', 'Kitchen Access', 'Study Area',
+    'Aircon', 'Private Bathroom', 'Laundry Area', 'CCTV Security', 'Parking', 'Bicycle Parking'
   ];
 
   const handleFacilityToggle = (fac: string) => {
@@ -43,7 +60,8 @@ export const SubmitListing: React.FC = () => {
 
     setSubmitting(true);
     try {
-      await submitListing({
+      const safeCoords = ensureInlandBulanCoordinate(latitude, longitude, address);
+      const created = await submitListing({
         owner_name: ownerName,
         contact_information: contactInfo,
         messenger_url: messengerUrl,
@@ -51,8 +69,25 @@ export const SubmitListing: React.FC = () => {
         description,
         monthly_price: Number(monthlyPrice),
         address,
+        latitude: safeCoords.lat,
+        longitude: safeCoords.lng,
         facilities: selectedFacilities,
         photos: photoUrl ? [photoUrl, '/src/assets/images/student_room_interior_1793166105502.jpg'] : ['/src/assets/images/student_room_interior_1793166105502.jpg']
+      });
+      await logAction({
+        action: 'LISTING_CREATED',
+        entityType: 'listing',
+        entityId: created.id,
+        details: {
+          listing_name: created.name,
+          monthly_price: created.monthly_price,
+          address: created.address
+        },
+        actorOverride: {
+          name: ownerName,
+          email: created.owner?.email,
+          role: 'OWNER'
+        }
       });
       setSuccess(true);
       setSubmitting(false);
@@ -70,11 +105,24 @@ export const SubmitListing: React.FC = () => {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 py-12 transition-colors">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
-        <div>
+        <div className="flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
             <ArrowLeft className="w-4 h-4" />
             Back to Home
           </Link>
+          {isLoggedIn && (
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                navigate('/');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-zinc-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200 dark:border-zinc-700 rounded-lg transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Log Out
+            </button>
+          )}
         </div>
 
         <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm p-8 space-y-8">
@@ -168,7 +216,7 @@ export const SubmitListing: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Bulan Sunrise Dormitory"
+                    placeholder="e.g. Valmariz Boarding House"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full px-3 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#800000]"
@@ -195,11 +243,30 @@ export const SubmitListing: React.FC = () => {
                       required
                       placeholder="e.g. Zone VIII Poblacion (Barangay 8 - Loyo), Bulan, Sorsogon"
                       value={address}
-                      onChange={(e) => setAddress(e.target.value)}
+                      onChange={(e) => {
+                        const nextAddr = e.target.value;
+                        setAddress(nextAddr);
+                        if (!hasCustomPin) {
+                          const resolved = resolveBulanZoneFromAddress(nextAddr);
+                          setLatitude(resolved.lat);
+                          setLongitude(resolved.lng);
+                        }
+                      }}
                       className="w-full px-3 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#800000]"
                     />
                   </div>
                 </div>
+
+                <LocationPickerMap
+                  latitude={latitude}
+                  longitude={longitude}
+                  address={address}
+                  onChange={(lat, lng) => {
+                    setLatitude(lat);
+                    setLongitude(lng);
+                    setHasCustomPin(true);
+                  }}
+                />
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Description & Rules</label>

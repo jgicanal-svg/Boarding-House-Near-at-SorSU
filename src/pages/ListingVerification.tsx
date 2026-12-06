@@ -4,10 +4,13 @@ import { ShieldCheck, CheckCircle2, XCircle, ArrowLeft, AlertCircle, MapPin, Use
 import { Listing } from '../types';
 import { fetchListingById, reviewListing, updateListingStatus } from '../services/api';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
+import { VerifiedBySSUBadge } from '../components/VerifiedBySSUBadge';
+import { useAuditLogger } from '../hooks/useAuditLogger';
 
 export const ListingVerification: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { logAction } = useAuditLogger();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +52,10 @@ export const ListingVerification: React.FC = () => {
 
   const handleApprove = async () => {
     if (!listing) return;
+    if (!priceChecked || !photosChecked || !availabilityChecked) {
+      setError('All 3 checklist inspection items (Price, Photos, and Availability) must pass before awarding Verified by SSU status.');
+      return;
+    }
     setSubmitting(true);
     try {
       await reviewListing(listing.id, {
@@ -58,6 +65,13 @@ export const ListingVerification: React.FC = () => {
         availability_checked: availabilityChecked,
         notes,
         verifier_name: verifierName
+      });
+      await logAction({
+        action: 'LISTING_APPROVED',
+        entityType: 'listing',
+        entityId: listing.id,
+        details: { listing_name: listing.name, new_status: 'VERIFIED' },
+        actorOverride: { name: verifierName, role: 'VERIFIER' }
       });
       alert('Listing approved and published successfully!');
       navigate('/verifier/dashboard');
@@ -88,6 +102,13 @@ export const ListingVerification: React.FC = () => {
         rejection_reason: rejectionReason,
         verifier_name: verifierName
       });
+      await logAction({
+        action: 'LISTING_REJECTED',
+        entityType: 'listing',
+        entityId: listing.id,
+        details: { listing_name: listing.name, new_status: 'REJECTED', reason: rejectionReason },
+        actorOverride: { name: verifierName, role: 'VERIFIER' }
+      });
       alert('Listing rejected with reason recorded.');
       navigate('/verifier/dashboard');
     } catch (err: unknown) {
@@ -104,7 +125,15 @@ export const ListingVerification: React.FC = () => {
     if (!listing) return;
     if (!confirm(`Are you sure you want to change status to ${newStatus}?`)) return;
     try {
+      const previousStatus = listing.status;
       await updateListingStatus(listing.id, newStatus);
+      await logAction({
+        action: 'LISTING_STATUS_UPDATED',
+        entityType: 'listing',
+        entityId: listing.id,
+        details: { listing_name: listing.name, previous_status: previousStatus, new_status: newStatus },
+        actorOverride: { name: verifierName, role: 'VERIFIER' }
+      });
       const updated = await fetchListingById(listing.id);
       setListing(updated);
       alert(`Status updated to ${newStatus}`);
@@ -317,6 +346,21 @@ export const ListingVerification: React.FC = () => {
               </div>
 
               <div className="space-y-3 pt-4 border-t border-zinc-100">
+                <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                  <span>Badge Award Preview:</span>
+                  <VerifiedBySSUBadge
+                    status={priceChecked && photosChecked && availabilityChecked ? 'VERIFIED' : 'AWAITING_VERIFICATION'}
+                    checklist={{
+                      price_checked: priceChecked,
+                      photos_checked: photosChecked,
+                      availability_checked: availabilityChecked,
+                      notes,
+                      verifier_name: verifierName,
+                      created_at: new Date().toISOString()
+                    }}
+                    variant="badge"
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={submitting}

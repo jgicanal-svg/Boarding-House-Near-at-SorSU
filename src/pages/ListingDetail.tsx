@@ -4,12 +4,15 @@ import { MapPin, ShieldCheck, CheckCircle2, MessageCircle, Send, Calendar, User,
 import { Listing } from '../types';
 import { fetchListingById, recordInquiry } from '../services/api';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
+import { VerifiedBySSUBadge } from '../components/VerifiedBySSUBadge';
 import { MapComponent } from '../components/MapComponent';
 import { ReviewsSection } from '../components/ReviewsSection';
-import { motion } from 'motion/react';
+import { useAuditLogger } from '../hooks/useAuditLogger';
+import { SSU_BULAN_CAMPUS, ensureInlandBulanCoordinate } from '../utils/bulanLocations';
 
 export const ListingDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { logAction } = useAuditLogger();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +64,13 @@ export const ListingDetail: React.FC = () => {
       created_at: new Date().toISOString()
     };
     localStorage.setItem('ssu_listing_reports', JSON.stringify([newReport, ...existing]));
+    void logAction({
+      action: 'REPORT_SUBMITTED',
+      entityType: 'report',
+      entityId: newReport.id,
+      details: { listing_id: listing.id, listing_name: listing.name, reason: reportReason },
+      actorOverride: { email: studentEmail, name: studentName, role: 'STUDENT' }
+    });
     setReportSubmitted(true);
     setTimeout(() => {
       setShowReportModal(false);
@@ -69,9 +79,9 @@ export const ListingDetail: React.FC = () => {
     }, 2000);
   };
 
-  // Distance calculations relative to SSU Bulan Campus (12.6712, 123.8721)
-  const ssuLat = 12.6712;
-  const ssuLng = 123.8721;
+  // Distance calculations relative to SSU Bulan Campus (T. de Castro St, Zone 8)
+  const ssuLat = SSU_BULAN_CAMPUS.lat;
+  const ssuLng = SSU_BULAN_CAMPUS.lng;
 
   const calculateDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
     const R = 6371;
@@ -89,7 +99,9 @@ export const ListingDetail: React.FC = () => {
     if (!id) return;
     fetchListingById(id)
       .then(data => {
-        setListing(data);
+        const safe = ensureInlandBulanCoordinate(data.latitude, data.longitude, data.address, data.id);
+        const normalizedListing = { ...data, latitude: safe.lat, longitude: safe.lng };
+        setListing(normalizedListing);
         setLoading(false);
         const favs: string[] = JSON.parse(localStorage.getItem('ssu_favorite_listings') || '[]');
         setIsFavorite(favs.includes(data.id));
@@ -321,21 +333,27 @@ export const ListingDetail: React.FC = () => {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">
                   {listing.name}
                 </h1>
-                <motion.span
-                  initial={{ scale: 0.9, opacity: 0 }}
-                  animate={{ scale: [1, 1.06, 1], opacity: 1 }}
-                  transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold rounded-full border border-emerald-300 dark:border-emerald-800 shadow-xs"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                  Verified Property
-                </motion.span>
+                <VerifiedBySSUBadge
+                  status={listing.status}
+                  verifiedBy={listing.verified_by}
+                  verifiedAt={listing.verified_at}
+                  checklist={listing.verification_checklist}
+                  variant="badge"
+                />
               </div>
 
               <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 font-medium">
                 <MapPin className="w-4 h-4 text-[#800000] dark:text-amber-400 shrink-0" />
                 {listing.address}
               </p>
+
+              <VerifiedBySSUBadge
+                status={listing.status}
+                verifiedBy={listing.verified_by}
+                verifiedAt={listing.verified_at}
+                checklist={listing.verification_checklist}
+                variant="card"
+              />
 
               <div className="pt-4 border-t border-zinc-100 dark:border-zinc-700 flex flex-wrap gap-4 text-xs text-zinc-500 dark:text-zinc-400">
                 <span className="flex items-center gap-1">

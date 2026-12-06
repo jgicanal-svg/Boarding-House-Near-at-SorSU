@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { SSU_BULAN_CAMPUS, ensureInlandBulanCoordinate } from '../utils/bulanLocations';
 
 interface MapComponentProps {
   latitude: number;
@@ -13,17 +14,19 @@ export const MapComponent: React.FC<MapComponentProps> = ({ latitude, longitude,
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
 
-  // SSU Bulan Campus coordinates
-  const ssuLat = 12.6712;
-  const ssuLng = 123.8721;
+  const ssuLat = SSU_BULAN_CAMPUS.lat;
+  const ssuLng = SSU_BULAN_CAMPUS.lng;
+  const safeCoords = ensureInlandBulanCoordinate(latitude, longitude, address, boardingHouseName);
+  const bhLat = safeCoords.lat;
+  const bhLng = safeCoords.lng;
 
   useEffect(() => {
     if (!mapRef.current) return;
 
     if (!mapInstanceRef.current) {
       // Initialize map centered between SSU Campus and Boarding House
-      const centerLat = (latitude + ssuLat) / 2;
-      const centerLng = (longitude + ssuLng) / 2;
+      const centerLat = (bhLat + ssuLat) / 2;
+      const centerLng = (bhLng + ssuLng) / 2;
 
       const map = L.map(mapRef.current, {
         center: [centerLat, centerLng],
@@ -52,17 +55,17 @@ export const MapComponent: React.FC<MapComponentProps> = ({ latitude, longitude,
       });
 
       // Boarding House Marker
-      L.marker([latitude, longitude], { icon: bhIcon })
+      L.marker([bhLat, bhLng], { icon: bhIcon })
         .addTo(map)
         .bindPopup(`<b>${boardingHouseName}</b><br/>${address}`);
 
       // SSU Bulan Campus Marker
       L.marker([ssuLat, ssuLng], { icon: ssuIcon })
         .addTo(map)
-        .bindPopup(`<b>Sorsogon State University – Bulan Campus</b><br/>Main Campus Gate`);
+        .bindPopup(`<b>${SSU_BULAN_CAMPUS.name}</b><br/>Main Campus Gate`);
 
       // Draw dashed walking path line between SSU Campus and Boarding House
-      L.polyline([[ssuLat, ssuLng], [latitude, longitude]], {
+      L.polyline([[ssuLat, ssuLng], [bhLat, bhLng]], {
         color: '#800000',
         weight: 3,
         dashArray: '6, 6'
@@ -70,7 +73,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({ latitude, longitude,
 
       // Draw 500m walking radius circle around property
       if (showRadius) {
-        L.circle([latitude, longitude], {
+        L.circle([bhLat, bhLng], {
           radius: 500, // 500 meters walking radius
           color: '#2563eb',
           fillColor: '#3b82f6',
@@ -79,6 +82,14 @@ export const MapComponent: React.FC<MapComponentProps> = ({ latitude, longitude,
           dashArray: '4, 4'
         }).addTo(map).bindPopup('500m Walking Radius Zone');
       }
+
+      map.fitBounds(
+        L.latLngBounds([
+          [ssuLat, ssuLng],
+          [bhLat, bhLng]
+        ]),
+        { padding: [55, 55], maxZoom: 16 }
+      );
 
       mapInstanceRef.current = map;
     }
@@ -89,7 +100,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({ latitude, longitude,
         mapInstanceRef.current = null;
       }
     };
-  }, [latitude, longitude, boardingHouseName, address, showRadius]);
+  }, [bhLat, bhLng, ssuLat, ssuLng, boardingHouseName, address, showRadius]);
 
   return (
     <div className="relative w-full h-96 rounded-2xl overflow-hidden border border-zinc-200 shadow-sm z-10">

@@ -1,4 +1,66 @@
-import { Listing, VerifierStats } from '../types';
+import { AuditLog, AuditLogActorRole, Listing, VerifierStats } from '../types';
+
+export async function safeFetchJson(url: string, options?: RequestInit) {
+  const maxAttempts = 2;
+  let lastHtmlStatus = 0;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let res: Response;
+    try {
+      const mergedHeaders = new Headers(options?.headers || {});
+      if (!mergedHeaders.has('Accept')) {
+        mergedHeaders.set('Accept', 'application/json');
+      }
+      res = await fetch(url, {
+        ...options,
+        headers: mergedHeaders,
+        credentials: options?.credentials ?? 'same-origin'
+      });
+    } catch {
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      throw new Error('Network connection error. Please check your connection and try again.');
+    }
+
+    const text = await res.text().catch(() => '');
+    const trimmed = text.trim();
+
+    // Explicitly validate that response is NOT an HTML document or doctype
+    if (trimmed.startsWith('<') || trimmed.toLowerCase().startsWith('<!doctype')) {
+      lastHtmlStatus = res.status;
+      console.warn(`[safeFetchJson] Received HTML response (HTTP ${res.status}, attempt ${attempt}) for ${url}:`, trimmed.substring(0, 120));
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
+      if (res.url && res.url.includes('__cookie_check')) {
+        throw new Error('Session verification cookie expired. Please refresh the page and try sending the verification email again.');
+      }
+      throw new Error(`Server returned an HTML response (HTTP ${lastHtmlStatus || res.status}) for ${url}. Please refresh or retry in a moment.`);
+    }
+
+    let data: any;
+    try {
+      data = trimmed ? JSON.parse(trimmed) : {};
+    } catch (parseErr: any) {
+      console.warn(`[safeFetchJson] JSON parse failed for ${url}:`, parseErr?.message || parseErr);
+      throw new Error('Failed to parse server response as valid JSON.');
+    }
+
+    if (!res.ok || data?.success === false) {
+      const err = new Error(data.error || data.message || `Request failed with status ${res.status}`) as Error & {
+        status?: number;
+        data?: Record<string, any>;
+      };
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+}
 
 export async function fetchListings(filters?: {
   status?: string;
@@ -20,15 +82,11 @@ export async function fetchListings(filters?: {
     if (filters.owner_id) params.append('owner_id', filters.owner_id);
   }
 
-  const res = await fetch(`/api/listings?${params.toString()}`);
-  if (!res.ok) throw new Error('Failed to fetch listings');
-  return res.json();
+  return safeFetchJson(`/api/listings?${params.toString()}`);
 }
 
 export async function fetchListingById(id: string): Promise<Listing> {
-  const res = await fetch(`/api/listings/${id}`);
-  if (!res.ok) throw new Error('Listing not found');
-  return res.json();
+  return safeFetchJson(`/api/listings/${id}`);
 }
 
 export async function submitListing(data: {
@@ -45,73 +103,121 @@ export async function submitListing(data: {
   facilities: string[];
   photos: string[];
 }): Promise<Listing> {
-  const res = await fetch('/api/listings', {
+  return safeFetchJson('/api/listings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Failed to submit listing');
-  }
-  return res.json();
 }
 
 export async function resubmitListing(id: string, data: Partial<Listing>): Promise<Listing> {
-  const res = await fetch(`/api/listings/${id}/resubmit`, {
+  return safeFetchJson(`/api/listings/${id}/resubmit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
-  if (!res.ok) throw new Error('Failed to resubmit listing');
-  return res.json();
 }
 
 export async function recordInquiry(listing_id: string, message?: string, student_email?: string): Promise<{ success: true; messenger_url: string }> {
-  const res = await fetch('/api/inquiries', {
+  return safeFetchJson('/api/inquiries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ listing_id, message, student_email })
   });
-  if (!res.ok) throw new Error('Failed to record inquiry');
-  return res.json();
 }
 
 export async function verifierLogin(email: string, password: string, role?: string): Promise<{ token: string; user: { id?: string; email: string; name: string; role?: string } }> {
-  let res: Response;
-  try {
-    res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, role })
-    });
-  } catch (networkError) {
-    throw new Error('Network connection error. Please check your connection and try again.');
-  }
+  return safeFetchJson('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, role })
+  });
+}
 
-  if (!res.ok) {
-    let errorMessage = 'Authentication failed. Please verify your credentials.';
-    try {
-      const errData = await res.json();
-      if (errData && errData.error) {
-        errorMessage = errData.error;
-      }
-    } catch {
-      if (res.status === 401) {
-        errorMessage = 'Invalid email or password for selected role.';
-      } else if (res.status === 500) {
-        errorMessage = 'Server error encountered. Please try again later.';
-      }
-    }
-    throw new Error(errorMessage);
-  }
-  return res.json();
+export async function fetchLockStatus(email: string): Promise<{
+  locked: boolean;
+  locked_until?: number | null;
+  retry_after_seconds: number;
+  attempts: number;
+  attempts_remaining: number;
+}> {
+  const params = new URLSearchParams({ email: email.trim().toLowerCase() });
+  return safeFetchJson(`/api/auth/lock-status?${params.toString()}`);
+}
+
+export async function registerAccount(data: {
+  name: string;
+  email: string;
+  password: string;
+  role: 'STUDENT' | 'OWNER';
+  contact_information?: string;
+}): Promise<{
+  success: boolean;
+  requires_verification: boolean;
+  email: string;
+  role: string;
+  expires_in_seconds?: number;
+  message: string;
+}> {
+  return safeFetchJson('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+}
+
+export async function verifyRegistrationCode(
+  email: string,
+  code: string
+): Promise<{
+  success: boolean;
+  token: string;
+  user: { id?: string; email: string; name: string; role: string };
+  message: string;
+}> {
+  return safeFetchJson('/api/auth/register/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code })
+  });
+}
+
+export async function resendRegistrationCode(
+  email: string
+): Promise<{ success: boolean; email?: string; message: string }> {
+  return safeFetchJson('/api/auth/register/resend-code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+}
+
+export async function brevoLogin(email: string, name: string, provider: string): Promise<{ success: boolean; token: string; user: { email: string; name: string; role: string } }> {
+  return safeFetchJson('/api/auth/brevo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, name, provider })
+  });
+}
+
+export async function sendGoogleVerificationCode(email: string, role: string): Promise<{ success: boolean; message: string; email: string; role: string; brevo_delivered?: boolean }> {
+  return safeFetchJson('/api/auth/google/send-code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, role })
+  });
+}
+
+export async function verifyGoogleCode(email: string, code: string, role: string): Promise<{ success: boolean; token: string; user: { id?: string; email: string; name: string; role: string }; message: string }> {
+  return safeFetchJson('/api/auth/google/verify-code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code, role })
+  });
 }
 
 export async function fetchVerifierStats(): Promise<VerifierStats> {
-  const res = await fetch('/api/verifier/stats');
-  if (!res.ok) throw new Error('Failed to fetch stats');
-  return res.json();
+  return safeFetchJson('/api/verifier/stats');
 }
 
 export async function reviewListing(id: string, data: {
@@ -123,64 +229,79 @@ export async function reviewListing(id: string, data: {
   rejection_reason?: string;
   verifier_name?: string;
 }): Promise<Listing> {
-  const res = await fetch(`/api/verifier/listings/${id}/review`, {
+  return safeFetchJson(`/api/verifier/listings/${id}/review`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Review failed');
-  }
-  return res.json();
 }
 
 export async function updateListingStatus(id: string, status: string): Promise<Listing> {
-  const res = await fetch(`/api/verifier/listings/${id}/status`, {
+  return safeFetchJson(`/api/verifier/listings/${id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status })
   });
-  if (!res.ok) throw new Error('Failed to update status');
-  return res.json();
 }
 
-export async function forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
-  const res = await fetch('/api/auth/forgot-password', {
+export async function forgotPassword(email: string, role?: string): Promise<{ success: boolean; message: string; brevo_delivered?: boolean; preview_reset_link?: string; email?: string; role?: string }> {
+  return safeFetchJson('/api/auth/forgot-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email })
+    body: JSON.stringify({ email, role })
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Failed to send recovery email');
-  }
-  return res.json();
 }
 
-export async function resetPassword(email: string, new_password: string): Promise<{ success: boolean; message: string }> {
-  const res = await fetch('/api/auth/reset-password', {
+export async function validateResetToken(
+  token: string,
+  email?: string
+): Promise<{ valid: boolean; email?: string; role?: string; expires_in_seconds?: number; error?: string }> {
+  const params = new URLSearchParams({ token });
+  if (email) params.append('email', email);
+  return safeFetchJson(`/api/auth/reset-password/validate?${params.toString()}`);
+}
+
+export async function resetPassword(email: string, new_password: string, token?: string): Promise<{ success: boolean; message: string; brevo_notified?: boolean }> {
+  return safeFetchJson('/api/auth/reset-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, new_password })
+    body: JSON.stringify({ email, new_password, token })
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Failed to reset password');
-  }
-  return res.json();
+}
+
+export async function fetchAuditLogs(filters?: {
+  action?: string;
+  role?: string;
+  limit?: number;
+}): Promise<AuditLog[]> {
+  const params = new URLSearchParams();
+  if (filters?.action) params.append('action', filters.action);
+  if (filters?.role) params.append('role', filters.role);
+  if (filters?.limit) params.append('limit', filters.limit.toString());
+  const qs = params.toString();
+  return safeFetchJson(`/api/audit-logs${qs ? `?${qs}` : ''}`);
+}
+
+export async function createAuditLog(payload: {
+  user_id?: string;
+  actor_email: string;
+  actor_name: string;
+  actor_role: AuditLogActorRole;
+  action: string;
+  entity_type: string;
+  entity_id?: string;
+  details?: Record<string, unknown>;
+}): Promise<{ success: boolean; log: AuditLog }> {
+  return safeFetchJson('/api/audit-logs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
 }
 
 export async function resetAllAccounts(): Promise<{ success: boolean; message: string }> {
-  const res = await fetch('/api/reset-all', {
+  return safeFetchJson('/api/reset-all', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' }
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Failed to reset accounts');
-  }
-  return res.json();
 }
-
-

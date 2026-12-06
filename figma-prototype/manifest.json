@@ -1,0 +1,10 @@
+{
+  "name": "SSU Bulan Housing Portal — Prototype Generator",
+  "id": "ssu-bulan-housing-prototype-generator",
+  "api": "1.0.0",
+  "main": "code.js",
+  "capabilities": [],
+  "enableProposedApi": false,
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma"]
+}

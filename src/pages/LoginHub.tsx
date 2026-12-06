@@ -60,6 +60,12 @@ export const LoginHub: React.FC = () => {
                 Sign In as Student
                 <ArrowRight className="w-4 h-4" />
               </Link>
+              <Link
+                to="/student/login?mode=register"
+                className="w-full py-2 text-center block text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                New Student? Create an account
+              </Link>
             </div>
           </motion.div>
 
@@ -97,6 +103,12 @@ export const LoginHub: React.FC = () => {
               >
                 Sign In as Owner
                 <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/owner/login?mode=register"
+                className="w-full py-2 text-center block text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+              >
+                New Landlord? Register your account
               </Link>
             </div>
           </motion.div>

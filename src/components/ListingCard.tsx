@@ -3,14 +3,17 @@ import { Link } from 'react-router-dom';
 import { MapPin, ArrowRight, CheckCircle2, Heart, Flag, AlertTriangle, X } from 'lucide-react';
 import { Listing } from '../types';
 import { AvailabilityBadge } from './AvailabilityBadge';
+import { VerifiedBySSUBadge } from './VerifiedBySSUBadge';
+import { safeFetchJson } from '../services/api';
 
 interface ListingCardProps {
   listing: Listing;
+  distanceMeters?: number;
   isCompared?: boolean;
   onToggleCompare?: (id: string) => void;
 }
 
-export const ListingCard: React.FC<ListingCardProps> = ({ listing, isCompared, onToggleCompare }) => {
+export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeters, isCompared, onToggleCompare }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('Inaccurate Pricing');
@@ -42,7 +45,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, isCompared, o
     e.preventDefault();
     setSubmittingReport(true);
     try {
-      const res = await fetch('/api/reports', {
+      await safeFetchJson('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -52,14 +55,12 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, isCompared, o
           student_email: localStorage.getItem('ssu_student_email') || 'student@ssubulan.edu.ph'
         })
       });
-      if (res.ok) {
-        setReportSuccess(true);
-        setTimeout(() => {
-          setReportSuccess(false);
-          setShowReportModal(false);
-          setReportDetails('');
-        }, 2000);
-      }
+      setReportSuccess(true);
+      setTimeout(() => {
+        setReportSuccess(false);
+        setShowReportModal(false);
+        setReportDetails('');
+      }, 2000);
     } catch {
       alert('Failed to submit report. Please try again.');
     } finally {
@@ -118,6 +119,16 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, isCompared, o
               <Heart className={`w-4 h-4 ${isFavorite ? 'fill-white' : ''}`} />
             </button>
           </div>
+          <div className="absolute bottom-3 left-3">
+            <VerifiedBySSUBadge
+              status={listing.status}
+              verifiedBy={listing.verified_by}
+              verifiedAt={listing.verified_at}
+              checklist={listing.verification_checklist}
+              variant="badge"
+              showOnlyWhenVerified
+            />
+          </div>
           <div className="absolute bottom-3 right-3 bg-[#800000]/95 backdrop-blur-md text-amber-300 px-3.5 py-1.5 rounded-xl text-sm font-bold tabular-nums shadow-lg border border-amber-400/40">
             ₱{listing.monthly_price.toLocaleString()} <span className="text-[11px] font-normal text-zinc-200">/ mo</span>
           </div>
@@ -127,11 +138,21 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, isCompared, o
         <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
           <div>
             {/* Location & Metadata */}
-            <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 mb-2">
               <span className="flex items-center gap-1 font-semibold text-[#800000] dark:text-amber-400">
                 <MapPin className="w-3.5 h-3.5" />
                 {listing.address.split(',')[0]}
               </span>
+              {typeof distanceMeters === 'number' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-medium text-zinc-600 dark:text-zinc-300 tabular-nums">
+                    {distanceMeters >= 1000
+                      ? `${(distanceMeters / 1000).toFixed(1)} km from SSU`
+                      : `${Math.round(distanceMeters)}m from SSU`}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>{listing.facilities.length} Facilities</span>
             </div>
