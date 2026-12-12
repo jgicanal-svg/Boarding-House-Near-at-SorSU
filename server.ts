@@ -14,7 +14,6 @@ interface Owner {
   name: string;
   email: string;
   contact_information: string;
-  messenger_url: string;
   created_at: string;
 }
 
@@ -76,7 +75,6 @@ let owners: Owner[] = [
     name: 'Sj5 Boarding House Management',
     email: 'maria@bulanowner.com',
     contact_information: '0995 934 5667',
-    messenger_url: 'https://m.me/sj5boardinghouse',
     created_at: new Date(Date.now() - 30 * 86400000).toISOString()
   },
   {
@@ -84,7 +82,6 @@ let owners: Owner[] = [
     name: 'Gutierrez Boarding Houses',
     email: 'juanico@bulanowner.com',
     contact_information: '0918 765 4321',
-    messenger_url: 'https://m.me/gutierrezboardinghouses',
     created_at: new Date(Date.now() - 25 * 86400000).toISOString()
   },
   {
@@ -92,7 +89,6 @@ let owners: Owner[] = [
     name: 'Valmariz Boarding House',
     email: 'corp@bulanowner.com',
     contact_information: '0917 348 9832',
-    messenger_url: 'https://m.me/valmarizboardinghouse',
     created_at: new Date(Date.now() - 15 * 86400000).toISOString()
   },
   {
@@ -100,7 +96,6 @@ let owners: Owner[] = [
     name: 'Rosa Habagat',
     email: 'rosa@bulanowner.com',
     contact_information: '0915 444 3322',
-    messenger_url: 'https://m.me/rosa.habagat',
     created_at: new Date(Date.now() - 5 * 86400000).toISOString()
   }
 ];
@@ -468,7 +463,7 @@ async function startServer() {
   });
 
   app.post('/api/listings', (req, res) => {
-    const { owner_id, owner_name, contact_information, messenger_url, name, description, monthly_price, address, latitude, longitude, facilities, photos } = req.body;
+    const { owner_id, owner_name, contact_information, name, description, monthly_price, address, latitude, longitude, facilities, photos } = req.body;
 
     let targetOwner: Owner;
     if (owner_id) {
@@ -488,7 +483,6 @@ async function startServer() {
         name: owner_name,
         email: `${owner_name.toLowerCase().replace(/\s+/g, '')}@bulanowner.com`,
         contact_information,
-        messenger_url: messenger_url || '',
         created_at: new Date().toISOString()
       };
       owners.push(targetOwner);
@@ -586,7 +580,7 @@ async function startServer() {
       created_at: new Date().toISOString()
     };
     inquiries.push(inquiry);
-    res.status(201).json({ success: true, inquiry, messenger_url: listing.owner.messenger_url });
+    res.status(201).json({ success: true, inquiry });
   });
 
   // Listing Reports
@@ -871,7 +865,6 @@ async function startServer() {
         name: user.name,
         email: trimmedEmail,
         contact_information: user.contact_information || '09123456789',
-        messenger_url: 'https://m.me/bulanowner',
         created_at: user.created_at
       });
     }
@@ -1123,7 +1116,6 @@ async function startServer() {
         name: normalizedEmail.split('@')[0],
         email: normalizedEmail,
         contact_information: '09123456789',
-        messenger_url: 'https://m.me/sampleowner',
         created_at: new Date().toISOString()
       };
       if (!foundOwner) {
@@ -1624,7 +1616,6 @@ async function startServer() {
         name: 'Sj5 Boarding House Management',
         email: 'maria@bulanowner.com',
         contact_information: '0995 934 5667',
-        messenger_url: 'https://m.me/sj5boardinghouse',
         created_at: new Date(Date.now() - 30 * 86400000).toISOString()
       },
       {
@@ -1632,7 +1623,6 @@ async function startServer() {
         name: 'Gutierrez Boarding Houses',
         email: 'juanico@bulanowner.com',
         contact_information: '0918 765 4321',
-        messenger_url: 'https://m.me/gutierrezboardinghouses',
         created_at: new Date(Date.now() - 25 * 86400000).toISOString()
       },
       {
@@ -1640,7 +1630,6 @@ async function startServer() {
         name: 'Valmariz Boarding House',
         email: 'corp@bulanowner.com',
         contact_information: '0917 348 9832',
-        messenger_url: 'https://m.me/valmarizboardinghouse',
         created_at: new Date(Date.now() - 15 * 86400000).toISOString()
       },
       {
@@ -1648,7 +1637,6 @@ async function startServer() {
         name: 'Rosa Habagat',
         email: 'rosa@bulanowner.com',
         contact_information: '0915 444 3322',
-        messenger_url: 'https://m.me/rosa.habagat',
         created_at: new Date(Date.now() - 5 * 86400000).toISOString()
       }
     ];
@@ -1851,6 +1839,192 @@ async function startServer() {
       }
     });
     res.json(listing);
+  });
+
+  interface ServerStudentReview {
+    id: string;
+    listing_id: string;
+    student_name: string;
+    student_program?: string;
+    verified_student: boolean;
+    stay_period?: string;
+    rating: number;
+    cleanliness_rating: number;
+    safety_rating: number;
+    responsiveness_rating: number;
+    comment: string;
+    created_at: string;
+  }
+
+  let listingReviews: ServerStudentReview[] = [
+    {
+      id: 'rev-list1-1',
+      listing_id: 'list-1',
+      student_name: 'Maria Clara M.',
+      student_program: 'BSED Mathematics · 3rd Year',
+      verified_student: true,
+      stay_period: '1st Sem 2026–2027',
+      rating: 5,
+      cleanliness_rating: 5,
+      safety_rating: 5,
+      responsiveness_rating: 5,
+      comment: 'Very clean and secure ladies bedspace along Gillego Street! Common areas and comfort rooms are sanitized regularly and parking is free.',
+      created_at: new Date(Date.now() - 4 * 86400000).toISOString()
+    },
+    {
+      id: 'rev-list1-2',
+      listing_id: 'list-1',
+      student_name: 'Alyssa R.',
+      student_program: 'BSBA · 2nd Year',
+      verified_student: true,
+      stay_period: '2nd Sem 2025–2026',
+      rating: 5,
+      cleanliness_rating: 5,
+      safety_rating: 5,
+      responsiveness_rating: 4,
+      comment: 'Quiet environment ideal for exam review, friendly management, and very fair ₱1,500 monthly rate.',
+      created_at: new Date(Date.now() - 12 * 86400000).toISOString()
+    },
+    {
+      id: 'rev-list2-1',
+      listing_id: 'list-2',
+      student_name: 'Joshua G.',
+      student_program: 'BSIT · 4th Year',
+      verified_student: true,
+      stay_period: '1st Sem 2026–2027',
+      rating: 5,
+      cleanliness_rating: 5,
+      safety_rating: 4,
+      responsiveness_rating: 5,
+      comment: 'Spotless kitchen and laundry space! Easy walk or short tricycle ride to downtown Bulan and SorSU Campus.',
+      created_at: new Date(Date.now() - 5 * 86400000).toISOString()
+    },
+    {
+      id: 'rev-list2-2',
+      listing_id: 'list-2',
+      student_name: 'Clarisse D.',
+      student_program: 'BS Accountancy · 2nd Year',
+      verified_student: true,
+      stay_period: '2nd Sem 2025–2026',
+      rating: 5,
+      cleanliness_rating: 4,
+      safety_rating: 5,
+      responsiveness_rating: 5,
+      comment: 'Consistent water supply and dedicated study corner. Caretaker keeps hallways neat every morning.',
+      created_at: new Date(Date.now() - 16 * 86400000).toISOString()
+    },
+    {
+      id: 'rev-list3-1',
+      listing_id: 'list-3',
+      student_name: 'Mark Anthony B.',
+      student_program: 'BSCS · 3rd Year',
+      verified_student: true,
+      stay_period: '1st Sem 2026–2027',
+      rating: 5,
+      cleanliness_rating: 5,
+      safety_rating: 5,
+      responsiveness_rating: 5,
+      comment: 'Just a few minutes walk to SorSU Bulan Campus Gate! Free Wi-Fi works smoothly for online quizzes and clean rooms throughout.',
+      created_at: new Date(Date.now() - 3 * 86400000).toISOString()
+    },
+    {
+      id: 'rev-list3-2',
+      listing_id: 'list-3',
+      student_name: 'Kristine Joy P.',
+      student_program: 'BSED English · 1st Year',
+      verified_student: true,
+      stay_period: '1st Sem 2026–2027',
+      rating: 4,
+      cleanliness_rating: 5,
+      safety_rating: 4,
+      responsiveness_rating: 5,
+      comment: 'Very clean shared kitchen and dorm corridors. Landlord responds right away whenever we message about maintenance.',
+      created_at: new Date(Date.now() - 9 * 86400000).toISOString()
+    }
+  ];
+
+  function computeReviewSummary(items: ServerStudentReview[]) {
+    if (items.length === 0) {
+      return {
+        averageRating: 5,
+        averageCleanliness: 5,
+        averageSafety: 5,
+        averageResponsiveness: 5,
+        totalReviews: 0
+      };
+    }
+    const round1 = (sum: number) => Number((sum / items.length).toFixed(1));
+    return {
+      averageRating: round1(items.reduce((acc, r) => acc + r.rating, 0)),
+      averageCleanliness: round1(items.reduce((acc, r) => acc + r.cleanliness_rating, 0)),
+      averageSafety: round1(items.reduce((acc, r) => acc + r.safety_rating, 0)),
+      averageResponsiveness: round1(items.reduce((acc, r) => acc + r.responsiveness_rating, 0)),
+      totalReviews: items.length
+    };
+  }
+
+  app.get('/api/listings/:id/reviews', (req, res) => {
+    const { id } = req.params;
+    const filtered = listingReviews
+      .filter((r) => r.listing_id === id)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    res.json({
+      reviews: filtered,
+      summary: computeReviewSummary(filtered)
+    });
+  });
+
+  app.post('/api/listings/:id/reviews', (req, res) => {
+    const { id } = req.params;
+    const {
+      student_name,
+      student_program,
+      stay_period,
+      rating,
+      cleanliness_rating,
+      safety_rating,
+      responsiveness_rating,
+      comment,
+      verified_student
+    } = req.body || {};
+
+    const cleanComment = typeof comment === 'string' ? comment.trim() : '';
+    if (cleanComment.length < 5) {
+      return res.status(400).json({ error: 'Please write at least 5 characters in your review comment.' });
+    }
+
+    const clampStar = (val: unknown, fallback = 5) => {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(5, Math.max(1, Math.round(n)));
+    };
+
+    const newReview: ServerStudentReview = {
+      id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      listing_id: id,
+      student_name: (typeof student_name === 'string' && student_name.trim()) ? student_name.trim().slice(0, 80) : 'SSU Student',
+      student_program: typeof student_program === 'string' && student_program.trim() ? student_program.trim().slice(0, 60) : undefined,
+      stay_period: typeof stay_period === 'string' && stay_period.trim() ? stay_period.trim().slice(0, 40) : 'Current Academic Year',
+      verified_student: verified_student !== false,
+      rating: clampStar(rating),
+      cleanliness_rating: clampStar(cleanliness_rating),
+      safety_rating: clampStar(safety_rating),
+      responsiveness_rating: clampStar(responsiveness_rating),
+      comment: cleanComment.slice(0, 1000),
+      created_at: new Date().toISOString()
+    };
+
+    listingReviews = [newReview, ...listingReviews];
+    const filtered = listingReviews
+      .filter((r) => r.listing_id === id)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    res.status(201).json({
+      success: true,
+      review: newReview,
+      reviews: filtered,
+      summary: computeReviewSummary(filtered)
+    });
   });
 
   app.use('/api/*', (_req, res) => {

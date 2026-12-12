@@ -3,7 +3,6 @@ export interface Owner {
   name: string;
   email?: string;
   contact_information: string;
-  messenger_url: string;
   created_at: string;
 }
 
@@ -92,4 +91,27 @@ export interface AuditLog {
   entity_id?: string;
   details?: Record<string, unknown>;
   created_at: string;
+}
+
+export interface StudentReview {
+  id: string;
+  listing_id: string;
+  student_name: string;
+  student_program?: string;
+  verified_student: boolean;
+  stay_period?: string;
+  rating: number;
+  cleanliness_rating: number;
+  safety_rating: number;
+  responsiveness_rating: number;
+  comment: string;
+  created_at: string;
+}
+
+export interface ReviewSummary {
+  averageRating: number;
+  averageCleanliness: number;
+  averageSafety: number;
+  averageResponsiveness: number;
+  totalReviews: number;
 }

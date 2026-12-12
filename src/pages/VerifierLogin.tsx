@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { ShieldCheck, ArrowLeft, AlertCircle, UserCheck, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { ShieldCheck, ArrowLeft, AlertCircle, UserCheck, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
@@ -15,6 +15,9 @@ const verifierLoginSchema = z.object({
 
 export const VerifierLogin: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawRedirect = searchParams.get('redirect');
+  const postLoginPath = rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/verifier/dashboard';
   const { 
     loading, 
     googleLoading, 
@@ -95,7 +98,7 @@ export const VerifierLogin: React.FC = () => {
 
     const res = await loginWithCredentials(email, password, 'VERIFIER');
     if (res.success) {
-      navigate('/verifier/dashboard');
+      navigate(postLoginPath);
     }
   };
 
@@ -289,25 +292,6 @@ export const VerifierLogin: React.FC = () => {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Fill Helper */}
-          <div className="pt-2 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('verifier@sorsu.edu.ph');
-                setPassword('password123');
-                clearError();
-                clearSuccess();
-                setFormError(null);
-                setFieldErrors({});
-              }}
-              className="inline-flex items-center gap-1.5 text-[11px] text-[#800000] dark:text-amber-400 hover:underline font-semibold cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Reset Demo Verifier Credentials
-            </button>
-          </div>
         </div>
 
         <div className="mt-6 text-center">
@@ -333,7 +317,7 @@ export const VerifierLogin: React.FC = () => {
         targetRole="VERIFIER"
         defaultEmail="verifier@sorsu.edu.ph"
         onSuccess={() => {
-          navigate('/verifier/dashboard');
+          navigate(postLoginPath);
         }}
       />
     </div>

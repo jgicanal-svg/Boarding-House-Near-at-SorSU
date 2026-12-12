@@ -1,29 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { MapPin, ShieldCheck, CheckCircle2, MessageCircle, Send, Calendar, User, Phone, ArrowLeft, AlertCircle, Heart, Mail, Footprints, Bike, Navigation, Star, Printer } from 'lucide-react';
-import { Listing } from '../types';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { MapPin, ShieldCheck, CheckCircle2, MessageCircle, Send, Calendar, User, Phone, ArrowLeft, AlertCircle, Heart, Mail, Footprints, Bike, Navigation, Star, Printer, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Listing, ReviewSummary } from '../types';
 import { fetchListingById, recordInquiry } from '../services/api';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { VerifiedBySSUBadge } from '../components/VerifiedBySSUBadge';
 import { MapComponent } from '../components/MapComponent';
 import { ReviewsSection } from '../components/ReviewsSection';
+import { LoginRequiredModal } from '../components/LoginRequiredModal';
 import { useAuditLogger } from '../hooks/useAuditLogger';
+import { useAuth } from '../hooks/useAuth';
 import { SSU_BULAN_CAMPUS, ensureInlandBulanCoordinate } from '../utils/bulanLocations';
 
 export const ListingDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { logAction } = useAuditLogger();
+  const { user, token } = useAuth();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [activeTab, setActiveTab] = useState<'overview' | 'nearby' | 'reviews'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'nearby'>('overview');
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
+
+  const handleSummaryChange = useCallback((summary: ReviewSummary) => {
+    setReviewSummary(summary);
+  }, []);
+
+  const scrollToReviews = () => {
+    const el = document.getElementById('student-reviews');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
   
   const [studentName, setStudentName] = useState('Student Seeker');
   const [studentEmail, setStudentEmail] = useState('student@sorsu.edu.ph');
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [submittingInquiry, setSubmittingInquiry] = useState(false);
   const [inquirySuccess, setInquirySuccess] = useState(false);
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('Inaccurate Price / Hidden Fees');
@@ -33,21 +51,26 @@ export const ListingDetail: React.FC = () => {
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [showLoginRequiredModal, setShowLoginRequiredModal] = useState(false);
+  const [loginRequiredAction, setLoginRequiredAction] = useState<'inquiry' | 'chat'>('inquiry');
+
+  const isAuthenticated = Boolean(
+    user ||
+    token ||
+    localStorage.getItem('ssu_student_token') ||
+    localStorage.getItem('ssu_owner_token') ||
+    localStorage.getItem('ssu_verifier_token')
+  );
+
+  useEffect(() => {
+    if (user?.name) setStudentName(user.name);
+    if (user?.email) setStudentEmail(user.email);
+  }, [user]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const shareUrl = encodeURIComponent(window.location.href);
-
-  const handleFacebookShare = () => {
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`, '_blank');
-  };
-
-  const handleMessengerShare = () => {
-    window.open(`https://www.facebook.com/dialog/send?link=${shareUrl}&app_id=0&redirect_uri=${shareUrl}`, '_blank');
   };
 
   const handleReportSubmit = (e: React.FormEvent) => {
@@ -133,10 +156,26 @@ export const ListingDetail: React.FC = () => {
     localStorage.setItem('ssu_favorite_listings', JSON.stringify(updated));
   };
 
+  const handleOpenChat = () => {
+    if (!listing) return;
+    if (!isAuthenticated) {
+      setLoginRequiredAction('chat');
+      setShowLoginRequiredModal(true);
+      return;
+    }
+    navigate(`/messages?listing_id=${listing.id}`);
+  };
+
   const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!listing) return;
+    if (!isAuthenticated) {
+      setLoginRequiredAction('inquiry');
+      setShowLoginRequiredModal(true);
+      return;
+    }
     setSubmittingInquiry(true);
+    setInquiryError(null);
     try {
       await recordInquiry(listing.id, inquiryMessage, studentEmail);
       setInquirySuccess(true);
@@ -150,7 +189,7 @@ export const ListingDetail: React.FC = () => {
         window.location.href = `mailto:${ownerEmail}?subject=${subject}&body=${body}`;
       }, 1000);
     } catch {
-      alert('Failed to send inquiry');
+      setInquiryError('Unable to send inquiry right now. Please try again.');
       setSubmittingInquiry(false);
     }
   };
@@ -205,26 +244,12 @@ export const ListingDetail: React.FC = () => {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 py-10 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
-        <div className="flex items-center justify-between">
-          <Link to="/listings" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Link to="/listings" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white self-start">
             <ArrowLeft className="w-4 h-4" />
             Back to Verified Listings
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={handleFacebookShare}
-              className="px-3 py-2 bg-[#1877F2] text-white hover:bg-[#166fe5] rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-              title="Share to Facebook"
-            >
-              Facebook
-            </button>
-            <button
-              onClick={handleMessengerShare}
-              className="px-3 py-2 bg-[#0084FF] text-white hover:bg-[#0077e6] rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-              title="Share via Messenger"
-            >
-              Messenger
-            </button>
             <button
               onClick={handleCopyLink}
               className="px-3 py-2 bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 text-zinc-800 dark:text-zinc-200 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
@@ -355,46 +380,67 @@ export const ListingDetail: React.FC = () => {
                 variant="card"
               />
 
-              <div className="pt-4 border-t border-zinc-100 dark:border-zinc-700 flex flex-wrap gap-4 text-xs text-zinc-500 dark:text-zinc-400">
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                  Submitted: {new Date(listing.submitted_at).toLocaleDateString()}
-                </span>
-                {listing.verified_at && (
+              <div className="pt-4 border-t border-zinc-100 dark:border-zinc-700 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="flex flex-wrap gap-4">
                   <span className="flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                    Verified On: {new Date(listing.verified_at).toLocaleDateString()} ({listing.verified_by})
+                    <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                    Submitted: {new Date(listing.submitted_at).toLocaleDateString()}
                   </span>
+                  {listing.verified_at && (
+                    <span className="flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      Verified On: {new Date(listing.verified_at).toLocaleDateString()} ({listing.verified_by})
+                    </span>
+                  )}
+                </div>
+
+                {reviewSummary && (
+                  <button
+                    type="button"
+                    onClick={scrollToReviews}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-zinc-900 border border-amber-300 dark:border-zinc-700 text-xs font-bold text-[#800000] dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                  >
+                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                    <span className="tabular-nums">{reviewSummary.averageRating.toFixed(1)}</span>
+                    <span aria-hidden="true" className="text-zinc-400">·</span>
+                    <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <span className="tabular-nums">Cleanliness {reviewSummary.averageCleanliness.toFixed(1)}/5</span>
+                    <span aria-hidden="true" className="text-zinc-400">·</span>
+                    <span className="underline">{reviewSummary.totalReviews} reviews</span>
+                  </button>
                 )}
               </div>
             </div>
 
-            {/* Tabs Navigation (Overview, Nearby, Reviews) */}
+            {/* Tabs Navigation (Overview, Nearby, Jump to Reviews) */}
             <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm overflow-hidden">
-              <div className="flex border-b border-zinc-200 dark:border-zinc-700 px-6 pt-4 gap-8">
+              <div className="flex overflow-x-auto border-b border-zinc-200 dark:border-zinc-700 px-4 sm:px-6 pt-4 gap-5 sm:gap-8">
                 <button
+                  type="button"
                   onClick={() => setActiveTab('overview')}
-                  className={`pb-3 text-xs font-bold border-b-2 transition-colors cursor-pointer ${activeTab === 'overview' ? 'border-[#800000] dark:border-amber-400 text-[#800000] dark:text-amber-400' : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}
+                  className={`pb-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${activeTab === 'overview' ? 'border-[#800000] dark:border-amber-400 text-[#800000] dark:text-amber-400' : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}
                 >
-                  Overview & Facilities
+                  Overview &amp; Facilities
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('nearby')}
-                  className={`pb-3 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${activeTab === 'nearby' ? 'border-[#800000] dark:border-amber-400 text-[#800000] dark:text-amber-400' : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}
+                  className={`pb-3 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'nearby' ? 'border-[#800000] dark:border-amber-400 text-[#800000] dark:text-amber-400' : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  Nearby & 500m Map
+                  Nearby &amp; 500m Map
                 </button>
                 <button
-                  onClick={() => setActiveTab('reviews')}
-                  className={`pb-3 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${activeTab === 'reviews' ? 'border-[#800000] dark:border-amber-400 text-[#800000] dark:text-amber-400' : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}
+                  type="button"
+                  onClick={scrollToReviews}
+                  className="pb-3 text-xs font-bold border-b-2 border-transparent text-zinc-500 dark:text-zinc-400 hover:text-[#800000] dark:hover:text-amber-400 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
-                  <Star className="w-3.5 h-3.5" />
-                  Reviews & Ratings
+                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                  Verified Student Reviews {reviewSummary ? `(${reviewSummary.totalReviews})` : ''}
                 </button>
               </div>
 
-              <div className="p-6 space-y-6">
+              <div className="p-5 sm:p-6 space-y-6">
                 
                 {activeTab === 'overview' && (
                   <div className="space-y-6">
@@ -512,12 +558,15 @@ export const ListingDetail: React.FC = () => {
                   </div>
                 )}
 
-                {activeTab === 'reviews' && (
-                  <ReviewsSection listingId={listing.id} />
-                )}
-
               </div>
             </div>
+
+            {/* Always-Visible Star Rating & Verified Student Review Section */}
+            <ReviewsSection
+              listingId={listing.id}
+              listingName={listing.name}
+              onSummaryChange={handleSummaryChange}
+            />
 
             {listing.status === 'REJECTED' && listing.rejection_reason && (
               <div className="bg-rose-50 dark:bg-zinc-900 p-6 rounded-2xl border border-rose-200 dark:border-zinc-700 space-y-2">
@@ -530,7 +579,7 @@ export const ListingDetail: React.FC = () => {
 
           <div className="lg:col-span-1 space-y-6">
             
-            <div className="bg-white dark:bg-zinc-800 p-6 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm space-y-6 sticky top-24">
+            <div className="bg-white dark:bg-zinc-800 p-5 sm:p-6 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm space-y-6 lg:sticky lg:top-24">
               <div className="space-y-2">
                 <span className="text-[11px] font-bold text-[#800000] dark:text-amber-400 uppercase tracking-wider">Owner / Agent Info</span>
                 <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -543,25 +592,14 @@ export const ListingDetail: React.FC = () => {
                 </p>
               </div>
 
-              <Link
-                to={`/messages?listing_id=${listing.id}`}
-                className="w-full py-3 px-4 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md transition-colors border border-amber-600/30"
+              <button
+                type="button"
+                onClick={handleOpenChat}
+                className="w-full py-3 px-4 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md transition-colors border border-amber-600/30 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4 fill-zinc-950 text-amber-500" />
                 Open In-App Chat & Schedule Viewing
-              </Link>
-
-              {listing.owner.messenger_url && (
-                <a
-                  href={listing.owner.messenger_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-3 px-4 bg-[#0084FF] hover:bg-[#006edc] text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4 fill-white" />
-                  Contact via Facebook Messenger
-                </a>
-              )}
+              </button>
 
               <hr className="border-zinc-100 dark:border-zinc-700" />
 
@@ -577,7 +615,12 @@ export const ListingDetail: React.FC = () => {
                     <p className="text-[11px] text-zinc-600 dark:text-zinc-400">Opening your email client with pre-filled details...</p>
                   </div>
                 ) : (
-                  <form onSubmit={handleInquirySubmit} className="space-y-3">
+                  <form onSubmit={handleInquirySubmit} noValidate={!isAuthenticated} className="space-y-3">
+                    {inquiryError && (
+                      <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                        {inquiryError}
+                      </div>
+                    )}
                     <div className="space-y-1">
                       <label className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">Your Name</label>
                       <input
@@ -708,8 +751,8 @@ export const ListingDetail: React.FC = () => {
       {/* Print Summary Modal */}
       {showPrintModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-2xl w-full p-8 space-y-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 max-h-[90vh] overflow-y-auto text-zinc-900 dark:text-zinc-100">
-            <div className="flex items-center justify-between pb-4 border-b border-zinc-200 dark:border-zinc-800 print:hidden">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-2xl w-full p-5 sm:p-8 space-y-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 max-h-[90vh] overflow-y-auto text-zinc-900 dark:text-zinc-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 print:hidden">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-6 h-6 text-[#800000]" />
                 <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">Official Boarding House Print Summary</h3>
@@ -738,7 +781,7 @@ export const ListingDetail: React.FC = () => {
                 <p className="text-[10px] text-zinc-400">Generated on: {new Date().toLocaleDateString()}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <span className="text-zinc-500 dark:text-zinc-400 block">Property Name:</span>
                   <strong className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100">{listing.name}</strong>
@@ -747,7 +790,7 @@ export const ListingDetail: React.FC = () => {
                   <span className="text-zinc-500 dark:text-zinc-400 block">Monthly Rent:</span>
                   <strong className="text-sm font-extrabold text-[#800000] dark:text-amber-400">₱{listing.monthly_price.toLocaleString()} / month</strong>
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <span className="text-zinc-500 dark:text-zinc-400 block">Complete Address:</span>
                   <strong className="text-zinc-900 dark:text-zinc-100">{listing.address}</strong>
                 </div>
@@ -763,7 +806,7 @@ export const ListingDetail: React.FC = () => {
 
               <div className="space-y-2 pt-3 border-t border-zinc-200 dark:border-zinc-800">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-200">Owner & Contact Information</h4>
-                <div className="grid grid-cols-2 gap-4 text-xs bg-zinc-50 dark:bg-zinc-800 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-zinc-50 dark:bg-zinc-800 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700">
                   <div>
                     <span className="text-zinc-500 dark:text-zinc-400 block">Owner Name:</span>
                     <strong>{listing.owner.name}</strong>
@@ -776,12 +819,6 @@ export const ListingDetail: React.FC = () => {
                     <div>
                       <span className="text-zinc-500 dark:text-zinc-400 block">Email:</span>
                       <strong>{listing.owner.email}</strong>
-                    </div>
-                  )}
-                  {listing.owner.messenger_url && (
-                    <div>
-                      <span className="text-zinc-500 dark:text-zinc-400 block">Messenger:</span>
-                      <strong>{listing.owner.messenger_url}</strong>
                     </div>
                   )}
                 </div>
@@ -801,7 +838,7 @@ export const ListingDetail: React.FC = () => {
               {listing.verification_checklist && (
                 <div className="space-y-2 pt-3 border-t border-zinc-200 dark:border-zinc-800">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-200">Official Inspection Checklist</h4>
-                  <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                     <div className="p-2.5 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
                       Price Checked: <strong>{listing.verification_checklist.price_checked ? 'Yes' : 'No'}</strong>
                     </div>
@@ -887,6 +924,13 @@ export const ListingDetail: React.FC = () => {
           </div>
         </div>
       )}
+      <LoginRequiredModal
+        isOpen={showLoginRequiredModal}
+        onClose={() => setShowLoginRequiredModal(false)}
+        actionType={loginRequiredAction}
+        listingId={listing.id}
+        listingName={listing.name}
+      />
     </div>
   );
 };

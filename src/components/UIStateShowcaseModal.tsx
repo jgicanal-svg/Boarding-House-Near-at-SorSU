@@ -30,6 +30,7 @@ export const UIStateShowcaseModal: React.FC<UIStateShowcaseModalProps> = ({ isOp
   const [formPassword, setFormPassword] = useState('');
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [successToast, setSuccessToast] = useState(false);
+  const [showcaseFeedback, setShowcaseFeedback] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -56,10 +57,10 @@ export const UIStateShowcaseModal: React.FC<UIStateShowcaseModalProps> = ({ isOp
           </button>
         </div>
 
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
           
-          {/* Sidebar Tab Navigation */}
-          <div className="w-72 bg-zinc-50 dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 p-4 overflow-y-auto space-y-1">
+          {/* Sidebar Tab Navigation (Horizontal strip on mobile, sidebar on desktop) */}
+          <div className="w-full md:w-72 bg-zinc-50 dark:bg-zinc-950 border-b md:border-b-0 md:border-r border-zinc-200 dark:border-zinc-800 p-3 md:p-4 overflow-x-auto md:overflow-y-auto flex md:flex-col gap-1.5 md:gap-1 shrink-0">
             {[
               { id: 1, title: '1. Empty State', icon: Inbox, desc: 'No items / favorites yet' },
               { id: 2, title: '2. Loading State', icon: Loader2, desc: 'Skeleton pulse loader' },
@@ -77,13 +78,16 @@ export const UIStateShowcaseModal: React.FC<UIStateShowcaseModalProps> = ({ isOp
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-full text-left p-3 rounded-xl flex items-center gap-3 transition-all cursor-pointer ${isActive ? 'bg-[#800000] text-amber-300 shadow-md font-bold' : 'hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}`}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setShowcaseFeedback(null);
+                  }}
+                  className={`md:w-full text-left px-3 py-2.5 md:p-3 rounded-xl flex items-center gap-2.5 md:gap-3 transition-all cursor-pointer shrink-0 ${isActive ? 'bg-[#800000] text-amber-300 shadow-md font-bold' : 'hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-amber-300' : 'text-zinc-400'}`} />
-                  <div className="truncate">
-                    <div className="text-xs">{tab.title}</div>
-                    <div className={`text-[10px] truncate ${isActive ? 'text-amber-100/80' : 'text-zinc-400'}`}>{tab.desc}</div>
+                  <div className="md:truncate">
+                    <div className="text-xs whitespace-nowrap">{tab.title}</div>
+                    <div className={`hidden md:block text-[10px] truncate ${isActive ? 'text-amber-100/80' : 'text-zinc-400'}`}>{tab.desc}</div>
                   </div>
                 </button>
               );
@@ -91,7 +95,7 @@ export const UIStateShowcaseModal: React.FC<UIStateShowcaseModalProps> = ({ isOp
           </div>
 
           {/* Main State Preview Area */}
-          <div className="flex-1 p-8 overflow-y-auto bg-white dark:bg-zinc-900 flex flex-col justify-center items-center">
+          <div className="flex-1 p-5 sm:p-8 overflow-y-auto bg-white dark:bg-zinc-900 flex flex-col justify-center items-center">
             
             {activeTab === 1 && (
               <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-4 max-w-md">
@@ -139,12 +143,15 @@ export const UIStateShowcaseModal: React.FC<UIStateShowcaseModalProps> = ({ isOp
                   We encountered an unexpected error while retrieving listing verification records from the SSU server. Please try again.
                 </p>
                 <button 
-                  onClick={() => alert('Retrying connection...')}
+                  onClick={() => setShowcaseFeedback('Retrying database request...')}
                   className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow cursor-pointer flex items-center gap-2 mx-auto"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Retry Request
                 </button>
+                {showcaseFeedback && (
+                  <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">{showcaseFeedback}</p>
+                )}
               </motion.div>
             )}
 
@@ -193,11 +200,14 @@ export const UIStateShowcaseModal: React.FC<UIStateShowcaseModalProps> = ({ isOp
                   We couldn't find any verified properties matching <strong className="text-zinc-800 dark:text-zinc-200">"Luxury Penthouse Zone 8"</strong> near SSU Bulan Campus. Try broadening your price range or clearing filters.
                 </p>
                 <button 
-                  onClick={() => alert('Filters cleared!')}
+                  onClick={() => setShowcaseFeedback('All search filters cleared.')}
                   className="px-5 py-2.5 bg-[#800000] text-amber-300 text-xs font-bold rounded-xl shadow cursor-pointer"
                 >
                   Clear All Filters
                 </button>
+                {showcaseFeedback && (
+                  <p className="text-[11px] font-semibold text-[#800000] dark:text-amber-300">{showcaseFeedback}</p>
+                )}
               </motion.div>
             )}
 

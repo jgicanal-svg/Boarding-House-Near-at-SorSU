@@ -1,9 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MapPin, Mail, Heart } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { NewsletterSubscription } from './NewsletterSubscription';
+import { LoginRequiredModal } from './LoginRequiredModal';
+import { useAuth } from '../hooks/useAuth';
 
 export const Footer: React.FC = () => {
+  const navigate = useNavigate();
+  const { user, token } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
+
+  const isAuthenticated = Boolean(
+    user ||
+    token ||
+    localStorage.getItem('ssu_student_token') ||
+    localStorage.getItem('ssu_owner_token') ||
+    localStorage.getItem('ssu_verifier_token')
+  );
+
+  const handleSubmitBoardingHouseClick = () => {
+    if (!isAuthenticated) {
+      setShowLoginModal(true);
+      return;
+    }
+    navigate('/submit');
+  };
+
   return (
     <footer className="bg-[#4d0000] dark:bg-zinc-950 text-zinc-300 dark:text-zinc-400 pt-16 pb-12 border-t-4 border-amber-400 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -42,7 +64,15 @@ export const Footer: React.FC = () => {
               <li><Link to="/" className="hover:text-amber-300 transition-colors">Home</Link></li>
               <li><Link to="/listings" className="hover:text-amber-300 transition-colors">Verified Listings</Link></li>
               <li><Link to="/how-it-works" className="hover:text-amber-300 transition-colors">How Verification Works</Link></li>
-              <li><Link to="/submit" className="hover:text-amber-300 transition-colors">Submit Boarding House</Link></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={handleSubmitBoardingHouseClick}
+                  className="hover:text-amber-300 transition-colors cursor-pointer text-left"
+                >
+                  Submit Boarding House
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -69,6 +99,12 @@ export const Footer: React.FC = () => {
           </p>
         </div>
       </div>
+
+      <LoginRequiredModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        actionType="submit"
+      />
     </footer>
   );
 };

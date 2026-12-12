@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { GraduationCap, ArrowLeft, AlertCircle, Eye, EyeOff, Sparkles, UserPlus, ExternalLink } from 'lucide-react';
+import { GraduationCap, ArrowLeft, AlertCircle, Eye, EyeOff, UserPlus, ExternalLink } from 'lucide-react';
 import { motion } from 'motion/react';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
@@ -44,6 +44,8 @@ export const StudentLogin: React.FC = () => {
   } = useAuth();
 
   const initialMode = searchParams.get('mode') === 'register' ? 'REGISTER' : 'LOGIN';
+  const rawRedirect = searchParams.get('redirect');
+  const postLoginPath = rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/listings';
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER'>(initialMode);
   const isLoginLocked = mode === 'LOGIN' && Boolean(lockoutInfo?.locked);
 
@@ -198,7 +200,7 @@ export const StudentLogin: React.FC = () => {
 
     const res = await loginWithCredentials(email, password, 'STUDENT');
     if (res.success) {
-      navigate('/listings');
+      navigate(postLoginPath);
     }
   };
 
@@ -269,7 +271,7 @@ export const StudentLogin: React.FC = () => {
               email={pendingVerificationEmail}
               targetRole="STUDENT"
               initialMessage={verificationNotice}
-              onVerified={() => navigate('/listings')}
+              onVerified={() => navigate(postLoginPath)}
               onBack={() => {
                 setPendingVerificationEmail(null);
                 setVerificationNotice(null);
@@ -519,27 +521,7 @@ export const StudentLogin: React.FC = () => {
                 </span>
               )}
             </button>
-          </form>
-
-              {/* Quick Demo Fill Helper (Login Mode Only) */}
-              {mode === 'LOGIN' && (
-                <div className="pt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail('student@ssubulan.edu.ph');
-                      setPassword('student123');
-                      clearError();
-                      setFormError(null);
-                      setFieldErrors({});
-                    }}
-                    className="inline-flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Reset Demo Student Credentials
-                  </button>
-                </div>
-              )}
+            </form>
             </>
           )}
         </div>
@@ -551,7 +533,7 @@ export const StudentLogin: React.FC = () => {
           targetRole="STUDENT"
           defaultEmail="jgicanal@sorsu.edu.ph"
           onSuccess={() => {
-            navigate('/listings');
+            navigate(postLoginPath);
           }}
         />
 

@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShieldCheck, PlusCircle, CheckCircle2, ArrowLeft, AlertCircle, LogOut } from 'lucide-react';
+import { ShieldCheck, PlusCircle, CheckCircle2, ArrowLeft, AlertCircle, LogOut, Lock, LogIn, UserPlus } from 'lucide-react';
+import { motion } from 'motion/react';
 import { submitListing } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import { useAuditLogger } from '../hooks/useAuditLogger';
 import { LocationPickerMap } from '../components/LocationPickerMap';
+import { LoginRequiredModal } from '../components/LoginRequiredModal';
 import { resolveBulanZoneFromAddress, ensureInlandBulanCoordinate } from '../utils/bulanLocations';
 
 export const SubmitListing: React.FC = () => {
   const navigate = useNavigate();
-  const { token, role, logout } = useAuth();
+  const { user, token, role, logout } = useAuth();
   const { logAction } = useAuditLogger();
   const isLoggedIn = Boolean(
+    user ||
     token ||
     role ||
     localStorage.getItem('ssu_owner_token') ||
@@ -19,13 +22,21 @@ export const SubmitListing: React.FC = () => {
     localStorage.getItem('ssu_verifier_token') ||
     localStorage.getItem('ssu_user_role')
   );
+  const [showLoginModal, setShowLoginModal] = useState(false);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setShowLoginModal(true);
+    } else {
+      setShowLoginModal(false);
+    }
+  }, [isLoggedIn]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const [ownerName, setOwnerName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
-  const [messengerUrl, setMessengerUrl] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [monthlyPrice, setMonthlyPrice] = useState('');
@@ -53,6 +64,11 @@ export const SubmitListing: React.FC = () => {
     e.preventDefault();
     setError(null);
 
+    if (!isLoggedIn) {
+      setShowLoginModal(true);
+      return;
+    }
+
     if (!ownerName || !contactInfo || !name || !monthlyPrice || !address) {
       setError('Please fill in all required owner and listing details.');
       return;
@@ -64,7 +80,6 @@ export const SubmitListing: React.FC = () => {
       const created = await submitListing({
         owner_name: ownerName,
         contact_information: contactInfo,
-        messenger_url: messengerUrl,
         name,
         description,
         monthly_price: Number(monthlyPrice),
@@ -102,8 +117,13 @@ export const SubmitListing: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 py-12 transition-colors">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 py-8 sm:py-12 transition-colors">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8"
+      >
         
         <div className="flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
@@ -125,7 +145,7 @@ export const SubmitListing: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm p-8 space-y-8">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm p-5 sm:p-8 space-y-6 sm:space-y-8">
           
           <div className="space-y-2 border-b border-zinc-100 dark:border-zinc-700 pb-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-50 dark:bg-zinc-900 text-[#800000] dark:text-amber-300 text-xs font-bold border border-amber-300 dark:border-zinc-700">
@@ -138,7 +158,37 @@ export const SubmitListing: React.FC = () => {
             </p>
           </div>
 
-          {success ? (
+          {!isLoggedIn ? (
+            <div className="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 rounded-2xl text-center space-y-5">
+              <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[#800000] dark:text-amber-400 flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-2 max-w-md mx-auto">
+                <h2 className="text-lg sm:text-xl font-extrabold text-zinc-900 dark:text-zinc-100">
+                  Sign In Required to Submit a Boarding House
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Please log in first to verify your account before submitting a boarding house listing for SSU Bulan inspection.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                <Link
+                  to="/owner/login?redirect=%2Fsubmit"
+                  className="w-full sm:w-auto px-6 py-3 bg-[#800000] hover:bg-[#660000] text-amber-300 font-bold text-xs rounded-xl shadow-sm transition-colors inline-flex items-center justify-center gap-2 border border-amber-400/30 whitespace-nowrap"
+                >
+                  <LogIn className="w-4 h-4 shrink-0" />
+                  Sign In as Owner
+                </Link>
+                <Link
+                  to="/owner/login?mode=register&redirect=%2Fsubmit"
+                  className="w-full sm:w-auto px-6 py-3 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold text-xs rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <UserPlus className="w-4 h-4 shrink-0" />
+                  Create Owner Account
+                </Link>
+              </div>
+            </div>
+          ) : success ? (
             <div className="bg-amber-50 dark:bg-zinc-900 border border-amber-300 dark:border-zinc-700 p-8 rounded-2xl text-center space-y-4">
               <CheckCircle2 className="w-12 h-12 text-[#800000] dark:text-amber-400 mx-auto" />
               <h3 className="text-lg font-bold text-amber-950 dark:text-amber-300">Listing Submitted Successfully!</h3>
@@ -192,18 +242,6 @@ export const SubmitListing: React.FC = () => {
                       className="w-full px-3 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#800000]"
                     />
                   </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Facebook Messenger Profile URL (Optional)</label>
-                  <input
-                    type="url"
-                    placeholder="https://m.me/yourprofile"
-                    value={messengerUrl}
-                    onChange={(e) => setMessengerUrl(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#800000]"
-                  />
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Allows SSU students to contact you directly via Facebook Messenger.</p>
                 </div>
               </div>
 
@@ -331,7 +369,13 @@ export const SubmitListing: React.FC = () => {
 
         </div>
 
-      </div>
+      </motion.div>
+
+      <LoginRequiredModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        actionType="submit"
+      />
     </div>
   );
 };

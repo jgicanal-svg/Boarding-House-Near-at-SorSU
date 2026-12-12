@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Building2, ArrowLeft, AlertCircle, CheckCircle2, Eye, EyeOff, Sparkles, UserPlus, ExternalLink } from 'lucide-react';
+import { Building2, ArrowLeft, AlertCircle, CheckCircle2, Eye, EyeOff, UserPlus, ExternalLink } from 'lucide-react';
 import { motion } from 'motion/react';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
@@ -47,6 +47,8 @@ export const OwnerLogin: React.FC = () => {
   } = useAuth();
 
   const initialMode = searchParams.get('mode') === 'register' ? 'REGISTER' : 'LOGIN';
+  const rawRedirect = searchParams.get('redirect');
+  const postLoginPath = rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/submit';
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER'>(initialMode);
 
   const [fullName, setFullName] = useState('');
@@ -217,7 +219,7 @@ export const OwnerLogin: React.FC = () => {
 
     const res = await loginWithCredentials(email, password, 'OWNER');
     if (res.success) {
-      navigate('/submit');
+      navigate(postLoginPath);
     }
   };
 
@@ -289,7 +291,7 @@ export const OwnerLogin: React.FC = () => {
               email={pendingVerificationEmail}
               targetRole="OWNER"
               initialMessage={verificationNotice}
-              onVerified={() => navigate('/submit')}
+              onVerified={() => navigate(postLoginPath)}
               onBack={() => {
                 setPendingVerificationEmail(null);
                 setVerificationNotice(null);
@@ -584,28 +586,7 @@ export const OwnerLogin: React.FC = () => {
                 </span>
               )}
             </button>
-          </form>
-
-              {/* Quick Demo Fill Helper (Login Mode Only) */}
-              {mode === 'LOGIN' && (
-                <div className="pt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail('maria@bulanowner.com');
-                      setPassword('owner123');
-                      clearError();
-                      clearSuccess();
-                      setFormError(null);
-                      setFieldErrors({});
-                    }}
-                    className="inline-flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-400 hover:underline font-semibold cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Reset Demo Owner Credentials
-                  </button>
-                </div>
-              )}
+            </form>
             </>
           )}
         </div>
@@ -617,7 +598,7 @@ export const OwnerLogin: React.FC = () => {
           targetRole="OWNER"
           defaultEmail="maria@bulanowner.com"
           onSuccess={() => {
-            navigate('/submit');
+            navigate(postLoginPath);
           }}
         />
 

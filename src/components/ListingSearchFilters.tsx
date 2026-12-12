@@ -94,7 +94,7 @@ export const ListingSearchFilters: React.FC<ListingSearchFiltersProps> = ({
   return (
     <aside
       aria-label="Search and filter verified boarding houses"
-      className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden sticky top-24"
+      className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden lg:sticky lg:top-24"
     >
       {/* Header */}
       <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2 bg-zinc-50/70 dark:bg-zinc-900">

@@ -20,6 +20,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeter
   const [reportDetails, setReportDetails] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
   const [reportSuccess, setReportSuccess] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   useEffect(() => {
     const favs: string[] = JSON.parse(localStorage.getItem('ssu_favorite_listings') || '[]');
@@ -44,6 +45,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeter
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmittingReport(true);
+    setReportError(null);
     try {
       await safeFetchJson('/api/reports', {
         method: 'POST',
@@ -62,7 +64,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeter
         setReportDetails('');
       }, 2000);
     } catch {
-      alert('Failed to submit report. Please try again.');
+      setReportError('Failed to submit report. Please try again.');
     } finally {
       setSubmittingReport(false);
     }
@@ -228,6 +230,11 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeter
               </div>
             ) : (
               <form onSubmit={handleReportSubmit} className="space-y-4">
+                {reportError && (
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-300">
+                    {reportError}
+                  </div>
+                )}
                 <div className="p-3 bg-zinc-50 dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs">
                   <span className="text-zinc-500 block">Reporting Property:</span>
                   <strong className="text-zinc-900 dark:text-zinc-100">{listing.name}</strong>

@@ -8,7 +8,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     name TEXT NOT NULL,
     role TEXT CHECK (role IN ('STUDENT', 'OWNER', 'VERIFIER')) DEFAULT 'STUDENT',
     contact_information TEXT,
-    messenger_url TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 

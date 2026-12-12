@@ -1,9 +1,13 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, ArrowRight, Sparkles, GraduationCap, Building2, CheckCircle2 } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export const LoginHub: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const rawRedirect = searchParams.get('redirect');
+  const safeRedirect = rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
+  const redirectQuery = safeRedirect ? `redirect=${encodeURIComponent(safeRedirect)}` : '';
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 py-16 flex items-center justify-center transition-colors">
       <motion.div
@@ -54,14 +58,14 @@ export const LoginHub: React.FC = () => {
 
             <div className="space-y-2 pt-4 border-t border-zinc-100 dark:border-zinc-700">
               <Link
-                to="/student/login"
+                to={redirectQuery ? `/student/login?${redirectQuery}` : '/student/login'}
                 className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
               >
                 Sign In as Student
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/student/login?mode=register"
+                to={redirectQuery ? `/student/login?mode=register&${redirectQuery}` : '/student/login?mode=register'}
                 className="w-full py-2 text-center block text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
               >
                 New Student? Create an account
@@ -98,14 +102,14 @@ export const LoginHub: React.FC = () => {
 
             <div className="space-y-2 pt-4 border-t border-zinc-100 dark:border-zinc-700">
               <Link
-                to="/owner/login"
+                to={redirectQuery ? `/owner/login?${redirectQuery}` : '/owner/login'}
                 className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
               >
                 Sign In as Owner
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/owner/login?mode=register"
+                to={redirectQuery ? `/owner/login?mode=register&${redirectQuery}` : '/owner/login?mode=register'}
                 className="w-full py-2 text-center block text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline"
               >
                 New Landlord? Register your account
@@ -142,7 +146,7 @@ export const LoginHub: React.FC = () => {
 
             <div className="space-y-2 pt-4 border-t border-zinc-100 dark:border-zinc-700">
               <Link
-                to="/verifier/login"
+                to={redirectQuery ? `/verifier/login?${redirectQuery}` : '/verifier/login'}
                 className="w-full py-2.5 bg-[#800000] hover:bg-[#660000] text-amber-300 font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 border border-amber-400/30"
               >
                 Sign In as Verifier Admin

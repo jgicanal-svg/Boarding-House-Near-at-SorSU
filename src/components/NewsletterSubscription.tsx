@@ -24,18 +24,18 @@ export const NewsletterSubscription: React.FC = () => {
           <span>Successfully subscribed! You will receive new listing alerts and SSU housing announcements.</span>
         </div>
       ) : (
-        <form onSubmit={handleSubscribe} className="flex gap-2">
+        <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2">
           <input
             type="email"
             required
             placeholder="Enter your SSU student or parent email..."
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="flex-1 px-4 py-3 bg-[#4d0000] border border-amber-400/40 rounded-xl text-xs text-white placeholder:text-zinc-400 focus:outline-none focus:border-amber-400"
+            className="flex-1 min-w-0 px-4 py-3 bg-[#4d0000] dark:bg-zinc-800 border border-amber-400/40 dark:border-zinc-700 rounded-xl text-xs text-white placeholder:text-zinc-300 dark:placeholder:text-zinc-400 focus:outline-none focus:border-amber-400"
           />
           <button
             type="submit"
-            className="px-5 py-3 bg-amber-400 hover:bg-amber-300 text-[#800000] font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 shrink-0 border border-amber-500 cursor-pointer active:scale-95"
+            className="px-5 py-3 bg-amber-400 hover:bg-amber-300 text-[#800000] font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 shrink-0 border border-amber-500 cursor-pointer active:scale-95"
           >
             <Send className="w-3.5 h-3.5" />
             Subscribe

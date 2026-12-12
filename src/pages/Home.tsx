@@ -129,7 +129,7 @@ export const Home: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-amber-400" />
-                <span>Direct Owner Messenger Links</span>
+                <span>Direct Owner Contact &amp; Chat</span>
               </div>
             </div>
 
@@ -180,9 +180,9 @@ export const Home: React.FC = () => {
               <div className="w-12 h-12 rounded-2xl bg-[#800000] text-amber-300 flex items-center justify-center shadow-lg shadow-[#800000]/20 border border-amber-400/30">
                 <Smartphone className="w-6 h-6 text-amber-300" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Direct Messenger Contact</h3>
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Direct Owner Contact</h3>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                Connect instantly with boarding house owners or agents via pre-filled Facebook Messenger links without intermediary fees.
+                Connect directly with boarding house owners or agents via phone, email inquiries, or in-app viewing requests without intermediary fees.
               </p>
             </motion.div>
 

@@ -12,7 +12,7 @@ export const FAQ: React.FC = () => {
     },
     {
       question: "What should I know about lease agreements and monthly rental payments?",
-      answer: "Most Bulan boarding houses operate on a month-to-month lease agreement or academic semester contract. Standard deposits are typically 1 month advance and 1 month deposit. You can discuss exact terms, utility splitting (electricity/water), and house rules directly with the owner via our integrated student messenger."
+      answer: "Most Bulan boarding houses operate on a month-to-month lease agreement or academic semester contract. Standard deposits are typically 1 month advance and 1 month deposit. You can discuss exact terms, utility splitting (electricity/water), and house rules directly with the owner via our integrated in-app chat, phone, or email inquiry."
     },
     {
       question: "Are the boarding houses safe and secure for students?",

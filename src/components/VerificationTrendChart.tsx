@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -35,6 +35,22 @@ function toLocalDateKey(date: Date): string {
 
 export const VerificationTrendChart: React.FC<VerificationTrendChartProps> = ({ listings }) => {
   const [chartMode, setChartMode] = useState<'daily' | 'cumulative'>('daily');
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
+
+  useEffect(() => {
+    const syncTheme = () => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    };
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('ssu-theme-change', syncTheme);
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('ssu-theme-change', syncTheme);
+      window.removeEventListener('storage', syncTheme);
+    };
+  }, []);
 
   const { dailyData, cumulativeData, totals } = useMemo(() => {
     const today = new Date();
@@ -119,28 +135,38 @@ export const VerificationTrendChart: React.FC<VerificationTrendChartProps> = ({ 
 
   const activeData = chartMode === 'daily' ? dailyData : cumulativeData;
 
+  const gridStroke = isDark ? '#27272a' : '#f4f4f5';
+  const axisStroke = isDark ? '#a1a1aa' : '#71717a';
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#18181b' : '#ffffff',
+    borderRadius: '12px',
+    border: isDark ? '1px solid #3f3f46' : '1px solid #e4e4e7',
+    color: isDark ? '#f4f4f5' : '#18181b',
+    fontSize: '12px'
+  };
+
   return (
-    <div className="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm space-y-5">
+    <div className="bg-white dark:bg-zinc-900 p-5 sm:p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-5 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-[#800000]" />
+          <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <CalendarDays className="w-4 h-4 text-[#800000] dark:text-amber-400" />
             Verification Activity (Last 30 Days)
           </h3>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
             Daily count of pending, verified, and rejected boarding house listings over the past 30 days.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="bg-zinc-100 p-1 rounded-lg flex items-center gap-1 border border-zinc-200">
+          <div className="bg-zinc-100 dark:bg-zinc-800 p-1 rounded-lg flex items-center gap-1 border border-zinc-200 dark:border-zinc-700">
             <button
               type="button"
               onClick={() => setChartMode('daily')}
               className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
                 chartMode === 'daily'
                   ? 'bg-[#800000] text-amber-300 shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
               Daily Counts
@@ -151,7 +177,7 @@ export const VerificationTrendChart: React.FC<VerificationTrendChartProps> = ({ 
               className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
                 chartMode === 'cumulative'
                   ? 'bg-[#800000] text-amber-300 shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
               30-Day Cumulative
@@ -162,75 +188,51 @@ export const VerificationTrendChart: React.FC<VerificationTrendChartProps> = ({ 
 
       {/* 30-Day Totals Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-amber-50/70 border border-amber-200">
-          <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-amber-600" />
+        <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
+          <span className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             Pending (30d)
           </span>
-          <span className="text-lg font-extrabold text-amber-900 tabular-nums">{totals.pending}</span>
+          <span className="text-lg font-extrabold text-amber-900 dark:text-amber-200 tabular-nums">{totals.pending}</span>
         </div>
 
-        <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-          <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+          <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             Verified (30d)
           </span>
-          <span className="text-lg font-extrabold text-emerald-900 tabular-nums">{totals.verified}</span>
+          <span className="text-lg font-extrabold text-emerald-900 dark:text-emerald-200 tabular-nums">{totals.verified}</span>
         </div>
 
-        <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-rose-50/70 border border-rose-200">
-          <span className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
-            <XCircle className="w-4 h-4 text-rose-600" />
+        <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60">
+          <span className="text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
+            <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             Rejected (30d)
           </span>
-          <span className="text-lg font-extrabold text-rose-900 tabular-nums">{totals.rejected}</span>
+          <span className="text-lg font-extrabold text-rose-900 dark:text-rose-200 tabular-nums">{totals.rejected}</span>
         </div>
       </div>
 
-      <div className="h-72 w-full">
+      <div className="h-64 sm:h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           {chartMode === 'daily' ? (
             <BarChart data={activeData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
-              <XAxis
-                dataKey="label"
-                stroke="#71717a"
-                fontSize={11}
-                interval={4}
-              />
-              <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#fff',
-                  borderRadius: '12px',
-                  border: '1px solid #e4e4e7',
-                  fontSize: '12px'
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+              <XAxis dataKey="label" stroke={axisStroke} fontSize={11} interval={4} />
+              <YAxis stroke={axisStroke} fontSize={11} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend wrapperStyle={{ fontSize: '11px', color: axisStroke }} />
               <Bar dataKey="pending" name="Pending" fill="#f59e0b" radius={[4, 4, 0, 0]} />
               <Bar dataKey="verified" name="Verified" fill="#10b981" radius={[4, 4, 0, 0]} />
               <Bar dataKey="rejected" name="Rejected" fill="#e11d48" radius={[4, 4, 0, 0]} />
             </BarChart>
           ) : (
             <AreaChart data={activeData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
-              <XAxis
-                dataKey="label"
-                stroke="#71717a"
-                fontSize={11}
-                interval={4}
-              />
-              <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#fff',
-                  borderRadius: '12px',
-                  border: '1px solid #e4e4e7',
-                  fontSize: '12px'
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+              <XAxis dataKey="label" stroke={axisStroke} fontSize={11} interval={4} />
+              <YAxis stroke={axisStroke} fontSize={11} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend wrapperStyle={{ fontSize: '11px', color: axisStroke }} />
               <Area
                 type="monotone"
                 dataKey="pending"

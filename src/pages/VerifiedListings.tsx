@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { Filter, AlertCircle, Heart, Map, LayoutGrid, CheckCircle2, LogOut, X } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Listing } from '../types';
 import { fetchListings } from '../services/api';
 import { ListingCard } from '../components/ListingCard';
@@ -29,6 +29,7 @@ export const VerifiedListings: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [compareList, setCompareList] = useState<string[]>([]);
+  const [compareLimitNotice, setCompareLimitNotice] = useState(false);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
@@ -186,26 +187,29 @@ export const VerifiedListings: React.FC = () => {
   const handleToggleCompare = (id: string) => {
     if (compareList.includes(id)) {
       setCompareList(compareList.filter(item => item !== id));
+      setCompareLimitNotice(false);
     } else {
       if (compareList.length >= 3) {
-        alert('You can compare up to 3 boarding houses side-by-side.');
+        setCompareLimitNotice(true);
+        setTimeout(() => setCompareLimitNotice(false), 3000);
         return;
       }
+      setCompareLimitNotice(false);
       setCompareList([...compareList, id]);
     }
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 py-12 transition-colors">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 py-8 sm:py-12 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         
         {/* Header & View Mode Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">Verified Boarding Houses</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">Verified Boarding Houses</h1>
             <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Browse personally inspected and approved student accommodations in Bulan, Sorsogon.</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <div className="bg-zinc-200 dark:bg-zinc-800 p-1 rounded-xl flex gap-1">
               <button
                 onClick={() => setViewMode('grid')}
@@ -389,27 +393,43 @@ export const VerifiedListings: React.FC = () => {
       </div>
 
       {/* Floating Compare Action Bar */}
-      {compareList.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40 bg-zinc-900/95 dark:bg-zinc-950 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-zinc-700 flex items-center gap-4 animate-slide-up">
-          <div className="text-xs font-bold">
-            Comparing <span className="text-amber-400">{compareList.length}</span> / 3 Boarding Houses
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowCompareModal(true)}
-              className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#800000] text-xs font-extrabold rounded-xl shadow transition-colors cursor-pointer"
-            >
-              View Side-by-Side Comparison
-            </button>
-            <button
-              onClick={() => setCompareList([])}
-              className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {compareList.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] sm:w-auto max-w-xl bg-zinc-900/95 dark:bg-zinc-900 backdrop-blur-md text-white px-4 sm:px-6 py-3 sm:py-3.5 rounded-2xl shadow-2xl border border-zinc-700 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4"
+          >
+            <div className="text-xs font-bold text-center sm:text-left">
+              Comparing <span className="text-amber-400">{compareList.length}</span> / 3 Boarding Houses
+              {compareLimitNotice && (
+                <span className="block text-[11px] font-medium text-amber-300 mt-0.5">
+                  Maximum of 3 properties can be compared side-by-side.
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-center">
+              <button
+                onClick={() => setShowCompareModal(true)}
+                className="flex-1 sm:flex-initial px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#800000] text-xs font-extrabold rounded-xl shadow transition-colors cursor-pointer"
+              >
+                View Comparison
+              </button>
+              <button
+                onClick={() => {
+                  setCompareList([]);
+                  setCompareLimitNotice(false);
+                }}
+                className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Side-by-Side Comparison Modal */}
       {showCompareModal && (

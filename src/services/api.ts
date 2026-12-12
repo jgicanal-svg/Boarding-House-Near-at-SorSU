@@ -1,4 +1,4 @@
-import { AuditLog, AuditLogActorRole, Listing, VerifierStats } from '../types';
+import { AuditLog, AuditLogActorRole, Listing, ReviewSummary, StudentReview, VerifierStats } from '../types';
 
 export async function safeFetchJson(url: string, options?: RequestInit) {
   const maxAttempts = 2;
@@ -93,7 +93,6 @@ export async function submitListing(data: {
   owner_id?: string;
   owner_name?: string;
   contact_information?: string;
-  messenger_url?: string;
   name: string;
   description: string;
   monthly_price: number;
@@ -118,7 +117,7 @@ export async function resubmitListing(id: string, data: Partial<Listing>): Promi
   });
 }
 
-export async function recordInquiry(listing_id: string, message?: string, student_email?: string): Promise<{ success: true; messenger_url: string }> {
+export async function recordInquiry(listing_id: string, message?: string, student_email?: string): Promise<{ success: true }> {
   return safeFetchJson('/api/inquiries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -303,5 +302,32 @@ export async function resetAllAccounts(): Promise<{ success: boolean; message: s
   return safeFetchJson('/api/reset-all', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' }
+  });
+}
+
+export async function fetchListingReviews(
+  listingId: string
+): Promise<{ reviews: StudentReview[]; summary: ReviewSummary }> {
+  return safeFetchJson(`/api/listings/${encodeURIComponent(listingId)}/reviews`);
+}
+
+export async function submitListingReview(
+  listingId: string,
+  payload: {
+    student_name: string;
+    student_program?: string;
+    stay_period?: string;
+    rating: number;
+    cleanliness_rating: number;
+    safety_rating: number;
+    responsiveness_rating: number;
+    comment: string;
+    verified_student?: boolean;
+  }
+): Promise<{ success: boolean; review: StudentReview; reviews: StudentReview[]; summary: ReviewSummary }> {
+  return safeFetchJson(`/api/listings/${encodeURIComponent(listingId)}/reviews`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
   });
 }
