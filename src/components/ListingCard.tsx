@@ -70,9 +70,11 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeter
     }
   };
 
-  const primaryPhoto = listing.photos && listing.photos.length > 0 
-    ? listing.photos[0] 
-    : '/src/assets/images/student_room_interior_1793166105502.jpg';
+  const fallbackPhoto = '/assets/images/student_room_interior_1793166105502.jpg';
+  const rawPrimaryPhoto = listing.photos && listing.photos.length > 0 ? listing.photos[0] : fallbackPhoto;
+  const primaryPhoto = rawPrimaryPhoto.startsWith('/src/assets/images/')
+    ? rawPrimaryPhoto.replace('/src/assets/images/', '/assets/images/')
+    : rawPrimaryPhoto;
 
   return (
     <>
@@ -82,6 +84,13 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, distanceMeter
           <img
             src={primaryPhoto}
             alt={listing.name}
+            onError={(e) => {
+              const target = e.currentTarget;
+              if (!target.dataset.fallbackApplied) {
+                target.dataset.fallbackApplied = 'true';
+                target.src = fallbackPhoto;
+              }
+            }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             referrerPolicy="no-referrer"
           />

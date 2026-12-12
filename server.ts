@@ -117,8 +117,8 @@ let listings: Listing[] = [
     verified_at: new Date(Date.now() - 19 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 2 * 86400000).toISOString(),
     photos: [
-      '/src/assets/images/student_room_interior_1793166105502.jpg',
-      '/src/assets/images/bulan_boarding_hero_1793166105471.jpg'
+      '/assets/images/student_room_interior_1793166105502.jpg',
+      '/assets/images/bulan_boarding_hero_1793166105471.jpg'
     ],
     owner: owners[0],
     verification_checklist: {
@@ -146,8 +146,8 @@ let listings: Listing[] = [
     verified_at: new Date(Date.now() - 14 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 5 * 86400000).toISOString(),
     photos: [
-      '/src/assets/images/bulan_boarding_hero_1793166105471.jpg',
-      '/src/assets/images/student_room_interior_1793166105502.jpg'
+      '/assets/images/bulan_boarding_hero_1793166105471.jpg',
+      '/assets/images/student_room_interior_1793166105502.jpg'
     ],
     owner: owners[1],
     verification_checklist: {
@@ -175,7 +175,7 @@ let listings: Listing[] = [
     verified_at: new Date(Date.now() - 9 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 3 * 86400000).toISOString(),
     photos: [
-      '/src/assets/images/student_room_interior_1793166105502.jpg'
+      '/assets/images/student_room_interior_1793166105502.jpg'
     ],
     owner: owners[2],
     verification_checklist: {
@@ -201,7 +201,7 @@ let listings: Listing[] = [
     submitted_at: new Date(Date.now() - 2 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 2 * 86400000).toISOString(),
     photos: [
-      '/src/assets/images/student_room_interior_1793166105502.jpg'
+      '/assets/images/student_room_interior_1793166105502.jpg'
     ],
     owner: owners[0]
   },
@@ -220,7 +220,7 @@ let listings: Listing[] = [
     submitted_at: new Date(Date.now() - 8 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 6 * 86400000).toISOString(),
     photos: [
-      '/src/assets/images/bulan_boarding_hero_1793166105471.jpg'
+      '/assets/images/bulan_boarding_hero_1793166105471.jpg'
     ],
     owner: owners[3]
   }
@@ -509,7 +509,7 @@ async function startServer() {
       status: 'AWAITING_VERIFICATION',
       submitted_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      photos: Array.isArray(photos) && photos.length > 0 ? photos : ['/src/assets/images/student_room_interior_1793166105502.jpg'],
+      photos: Array.isArray(photos) && photos.length > 0 ? photos : ['/assets/images/student_room_interior_1793166105502.jpg'],
       owner: targetOwner
     };
 
@@ -1658,8 +1658,8 @@ async function startServer() {
         verified_at: new Date(Date.now() - 19 * 86400000).toISOString(),
         updated_at: new Date(Date.now() - 2 * 86400000).toISOString(),
         photos: [
-          '/src/assets/images/student_room_interior_1793166105502.jpg',
-          '/src/assets/images/bulan_boarding_hero_1793166105471.jpg'
+          '/assets/images/student_room_interior_1793166105502.jpg',
+          '/assets/images/bulan_boarding_hero_1793166105471.jpg'
         ],
         owner: owners[0],
         verification_checklist: {
@@ -1687,8 +1687,8 @@ async function startServer() {
         verified_at: new Date(Date.now() - 14 * 86400000).toISOString(),
         updated_at: new Date(Date.now() - 5 * 86400000).toISOString(),
         photos: [
-          '/src/assets/images/bulan_boarding_hero_1793166105471.jpg',
-          '/src/assets/images/student_room_interior_1793166105502.jpg'
+          '/assets/images/bulan_boarding_hero_1793166105471.jpg',
+          '/assets/images/student_room_interior_1793166105502.jpg'
         ],
         owner: owners[1],
         verification_checklist: {
@@ -1716,7 +1716,7 @@ async function startServer() {
         verified_at: new Date(Date.now() - 9 * 86400000).toISOString(),
         updated_at: new Date(Date.now() - 3 * 86400000).toISOString(),
         photos: [
-          '/src/assets/images/student_room_interior_1793166105502.jpg'
+          '/assets/images/student_room_interior_1793166105502.jpg'
         ],
         owner: owners[2],
         verification_checklist: {
@@ -2037,6 +2037,11 @@ async function startServer() {
     const status = typeof err?.status === 'number' ? err.status : 500;
     res.status(status).json({ error: err?.message || 'Internal server error' });
   });
+
+  // Serve public assets and legacy /src/assets/images paths cleanly in both production and dev
+  app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
+  app.use('/src/assets/images', express.static(path.join(__dirname, 'public', 'assets', 'images')));
+  app.use('/src/assets/images', express.static(path.join(__dirname, 'src', 'assets', 'images')));
 
   const distPath = path.join(__dirname, 'dist');
   if (process.env.NODE_ENV === 'production' && fs.existsSync(path.join(distPath, 'index.html'))) {

@@ -455,7 +455,18 @@ export const VerifiedListings: React.FC = () => {
                   <div key={id} className="bg-zinc-50 dark:bg-zinc-800 rounded-2xl p-4 border border-zinc-200 dark:border-zinc-700 space-y-4 flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="aspect-[16/10] bg-zinc-200 dark:bg-zinc-700 rounded-xl overflow-hidden relative">
-                        <img src={l.photos?.[0] || ''} alt={l.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        <img
+                          src={(l.photos?.[0] || '/assets/images/student_room_interior_1793166105502.jpg').replace('/src/assets/images/', '/assets/images/')}
+                          alt={l.name}
+                          onError={(e) => {
+                            const fallback = '/assets/images/student_room_interior_1793166105502.jpg';
+                            if (!e.currentTarget.src.endsWith(fallback)) {
+                              e.currentTarget.src = fallback;
+                            }
+                          }}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
                         <span className="absolute top-2 left-2 bg-[#800000] text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded shadow">
                           ₱{l.monthly_price?.toLocaleString()}/mo
                         </span>

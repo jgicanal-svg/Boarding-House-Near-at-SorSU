@@ -245,7 +245,18 @@ export const ListingVerification: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {listing.photos.map((p, idx) => (
                     <div key={idx} className="aspect-[4/3] rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800">
-                      <img src={p} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      <img
+                        src={p.startsWith('/src/assets/images/') ? p.replace('/src/assets/images/', '/assets/images/') : p}
+                        alt=""
+                        onError={(e) => {
+                          const fallback = '/assets/images/student_room_interior_1793166105502.jpg';
+                          if (!e.currentTarget.src.endsWith(fallback)) {
+                            e.currentTarget.src = fallback;
+                          }
+                        }}
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
                     </div>
                   ))}
                 </div>

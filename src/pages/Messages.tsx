@@ -319,8 +319,19 @@ export const Messages: React.FC = () => {
                       <ArrowLeft className="w-4 h-4" />
                     </button>
                     <img
-                      src={currentListing.photos[0] || '/src/assets/images/student_room_interior_1793166105502.jpg'}
+                      src={
+                        (currentListing.photos[0] || '/assets/images/student_room_interior_1793166105502.jpg').replace(
+                          '/src/assets/images/',
+                          '/assets/images/'
+                        )
+                      }
                       alt=""
+                      onError={(e) => {
+                        const fallback = '/assets/images/student_room_interior_1793166105502.jpg';
+                        if (!e.currentTarget.src.endsWith(fallback)) {
+                          e.currentTarget.src = fallback;
+                        }
+                      }}
                       className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-zinc-200 dark:border-zinc-700 shrink-0"
                       referrerPolicy="no-referrer"
                     />

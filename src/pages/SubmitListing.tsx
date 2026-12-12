@@ -87,7 +87,7 @@ export const SubmitListing: React.FC = () => {
         latitude: safeCoords.lat,
         longitude: safeCoords.lng,
         facilities: selectedFacilities,
-        photos: photoUrl ? [photoUrl, '/src/assets/images/student_room_interior_1793166105502.jpg'] : ['/src/assets/images/student_room_interior_1793166105502.jpg']
+        photos: photoUrl ? [photoUrl, '/assets/images/student_room_interior_1793166105502.jpg'] : ['/assets/images/student_room_interior_1793166105502.jpg']
       });
       await logAction({
         action: 'LISTING_CREATED',

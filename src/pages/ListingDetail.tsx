@@ -236,9 +236,15 @@ export const ListingDetail: React.FC = () => {
   const walkingMinutes = Math.max(2, Math.round(distanceKm * 14));
   const tricycleMinutes = Math.max(1, Math.round(distanceKm * 5));
 
-  const photos = listing.photos && listing.photos.length > 0 
-    ? listing.photos 
-    : ['/src/assets/images/student_room_interior_1793166105502.jpg'];
+  const fallbackPhoto = '/assets/images/student_room_interior_1793166105502.jpg';
+  const rawPhotos = listing.photos && listing.photos.length > 0
+    ? listing.photos
+    : [fallbackPhoto];
+  const photos = rawPhotos.map((p) =>
+    p.startsWith('/src/assets/images/')
+      ? p.replace('/src/assets/images/', '/assets/images/')
+      : p
+  );
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 py-10 transition-colors">
@@ -293,9 +299,14 @@ export const ListingDetail: React.FC = () => {
                 title="Click to open fullscreen lightbox photo gallery"
               >
                 <img
-                  src={photos[activePhotoIndex]}
+                  src={photos[activePhotoIndex] || fallbackPhoto}
                   alt={listing.name}
                   onClick={() => { setLightboxIndex(activePhotoIndex); setShowLightbox(true); }}
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith(fallbackPhoto)) {
+                      e.currentTarget.src = fallbackPhoto;
+                    }
+                  }}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   referrerPolicy="no-referrer"
                 />
@@ -338,7 +349,17 @@ export const ListingDetail: React.FC = () => {
                       onClick={() => setActivePhotoIndex(idx)}
                       className={`relative w-24 aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${activePhotoIndex === idx ? 'border-[#800000] dark:border-amber-400 shadow-md scale-105' : 'border-zinc-200 dark:border-zinc-700 opacity-70 hover:opacity-100'}`}
                     >
-                      <img src={p} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      <img
+                        src={p}
+                        alt=""
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith(fallbackPhoto)) {
+                            e.currentTarget.src = fallbackPhoto;
+                          }
+                        }}
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
                     </button>
                   ))}
                 </div>
@@ -884,8 +905,13 @@ export const ListingDetail: React.FC = () => {
 
             <div className="relative max-h-[75vh] max-w-4xl w-full flex items-center justify-center">
               <img
-                src={photos[lightboxIndex]}
+                src={photos[lightboxIndex] || fallbackPhoto}
                 alt={listing.name}
+                onError={(e) => {
+                  if (!e.currentTarget.src.endsWith(fallbackPhoto)) {
+                    e.currentTarget.src = fallbackPhoto;
+                  }
+                }}
                 className="max-h-[72vh] max-w-full object-contain rounded-2xl shadow-2xl border border-white/10"
                 referrerPolicy="no-referrer"
               />
@@ -916,7 +942,17 @@ export const ListingDetail: React.FC = () => {
                     onClick={() => setLightboxIndex(idx)}
                     className={`w-16 aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${lightboxIndex === idx ? 'border-amber-400 scale-105 shadow-md' : 'border-white/30 opacity-60 hover:opacity-100'}`}
                   >
-                    <img src={p} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    <img
+                      src={p}
+                      alt=""
+                      onError={(e) => {
+                        if (!e.currentTarget.src.endsWith(fallbackPhoto)) {
+                          e.currentTarget.src = fallbackPhoto;
+                        }
+                      }}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
                   </button>
                 ))}
               </div>
